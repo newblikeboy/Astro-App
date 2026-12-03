@@ -157,7 +157,12 @@ func (s *Store) migrate(ctx context.Context) error {
 // The shared revision write serializes cross-entity invariants inside a MongoDB
 // transaction. This conservative implementation targets a small business.
 func encodeState(s *State) (map[string]record, error) {
-	b, e := json.Marshal(s)
+	return encodeRecordFields(s)
+}
+
+// encodeRecordFields converts explicitly supplied state fields into the existing BSON record format.
+func encodeRecordFields(value any) (map[string]record, error) {
+	b, e := json.Marshal(value)
 	if e != nil {
 		return nil, e
 	}
@@ -214,7 +219,7 @@ func (s *Store) readMongo(ctx context.Context) (*State, map[string]record, error
 }
 
 // readMongoRecords reconstructs a snapshot from a filtered set of entity records;
-// omitted kinds retain seed defaults and must not be used for transaction writes.
+// omitted kinds retain seed defaults and must never replace full transaction state.
 func (s *Store) readMongoRecords(ctx context.Context, filter bson.D, projection ...bson.D) (*State, map[string]record, error) {
 	// Avoid a small first batch followed by repeated network round trips when
 	// reconstructing a full snapshot; MongoDB retains its byte limit per batch.

@@ -34,6 +34,11 @@ The homepage introduces them through a service directory. Existing `?tool=<id>`
 bookmarks redirect to the corresponding page. Tool pages use the main menu for
 navigation without duplicate related-tool cards, retaining the Bhagwa colours.
 Authentication and administrator layouts remain separate.
+Login checks a lightweight session view; account pages load owned report metadata
+and fetch the full report only when opened. Login and Kundli creation show pending
+status and recoverable timeout errors. Guest calculation reads only rules/settings,
+and authentication writes keep unrelated reports and purchased snapshots out of
+their transaction payload.
 Signed-in visitors keep the profile dropdown on desktop. On mobile, account
 actions are available under My account in the hamburger sidebar, without a
 separate profile icon in the header. The same actions and logout error/retry behavior are

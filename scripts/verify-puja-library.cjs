@@ -209,7 +209,7 @@ async function verifyLanguage(language) {
     await page.locator(".puja-library-link").click();
     await page.locator(".puja-card").first().waitFor();
     // The signed-in profile trigger must fit beside the main-menu destinations at every header breakpoint.
-    await page.route("**/api/me", route => route.fulfill({ json: { user: { id: "browser-fixture", phone: "", marketing: false }, csrf: "fixture", reports: [], orders: [], bookings: [], pdf_jobs: [] } }));
+    await page.route("**/api/me*", route => route.fulfill({ json: { user: { id: "browser-fixture", phone: "", marketing: false }, csrf: "fixture", reports: [], orders: [], bookings: [], pdf_jobs: [] } }));
     await page.goto(base);
     await page.locator('.profile-trigger').waitFor();
     for (const width of [320, 390, 768, 1280, 1281, 1366, 1440, 1920]) {

@@ -73,7 +73,7 @@ func (a *App) registerCustomer(w http.ResponseWriter, r *http.Request) {
 	}
 	userID := id("u")
 	duplicate := false
-	err = a.Store.Update(r.Context(), func(s *State) error {
+	err = a.Store.updateAuthentication(r.Context(), []string{"users", "password_credentials", "audits"}, func(s *State) error {
 		for _, u := range s.Users {
 			if !u.Deleted && u.Email == email {
 				duplicate = true
@@ -166,7 +166,7 @@ func (a *App) setCustomerCredentials(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	conflict := false
-	err = a.Store.Update(r.Context(), func(s *State) error {
+	err = a.Store.updateAuthentication(r.Context(), []string{"users", "password_credentials", "audits"}, func(s *State) error {
 		u := s.Users[sess.UserID]
 		if u == nil || u.Deleted {
 			return fmt.Errorf("account unavailable")

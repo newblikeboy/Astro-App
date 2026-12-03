@@ -139,7 +139,7 @@ func (a *App) setSession(w http.ResponseWriter, r *http.Request, user, role stri
 		name = "m4y_admin"
 	}
 	sess := &Session{user, role, id("csrf"), expires}
-	e := a.Store.Update(r.Context(), func(s *State) error {
+	e := a.Store.updateAuthentication(r.Context(), []string{"users", "sessions"}, func(s *State) error {
 		if role == "customer" {
 			if u := s.Users[user]; u == nil || u.Deleted {
 				return fmt.Errorf("account unavailable")
@@ -373,7 +373,7 @@ func (a *App) guestReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var rules map[string]Rule
-	if e := a.Store.View(r.Context(), func(s *State) error {
+	if e := a.Store.ViewKinds(r.Context(), []string{"rules", "settings"}, func(s *State) error {
 		if a.Config.Production && !s.Settings.LicenceConfirmed {
 			return fmt.Errorf("licence not confirmed")
 		}
@@ -391,20 +391,31 @@ func (a *App) guestReport(w http.ResponseWriter, r *http.Request) {
 	jsonOut(w, out)
 }
 
-// me returns the signed-in customer's profile, owned reports, orders and bookings.
+// me returns the owned account or an explicit lightweight session/dashboard view without changing stored reports.
 func (a *App) me(w http.ResponseWriter, r *http.Request) {
 	sess, ok := a.guard(w, r, false)
 	if !ok {
 		return
 	}
-	_ = a.Store.View(r.Context(), func(s *State) error {
+	summary := r.URL.Query().Get("summary") == "1"
+	dashboard := r.URL.Query().Get("dashboard") == "1"
+	// respond emits only the authenticated customer's data, keeping dashboard report entries as metadata.
+	respond := func(s *State) error {
+		user := s.Users[sess.UserID]
+		if user == nil || user.Deleted {
+			return fmt.Errorf("account unavailable")
+		}
 		reports := []*Report{}
 		orders := []Order{}
 		bookings := []*Booking{}
 		jobs := []Job{}
 		for _, v := range s.Reports {
 			if v.UserID == sess.UserID {
-				reports = append(reports, sourceOnlyReport(v))
+				if dashboard {
+					reports = append(reports, &Report{ID: v.ID, UserID: v.UserID, Birth: v.Birth, Place: v.Place, Created: v.Created})
+				} else {
+					reports = append(reports, sourceOnlyReport(v))
+				}
 			}
 		}
 		for _, v := range s.Orders {
@@ -428,9 +439,20 @@ func (a *App) me(w http.ResponseWriter, r *http.Request) {
 		sort.Slice(reports, func(i, j int) bool { return reports[i].Created.After(reports[j].Created) })
 		sort.Slice(orders, func(i, j int) bool { return orders[i].Created.After(orders[j].Created) })
 		complimentary := freeReports(s.Users[sess.UserID])
-		jsonOut(w, map[string]any{"user": s.Users[sess.UserID], "csrf": sess.CSRF, "reports": reports, "orders": orders, "bookings": bookings, "pdf_jobs": jobs, "free_reports": complimentary, "pdf_blockers": checkoutBlockers(s.Settings, a.Config, "pdf", complimentary)})
+		jsonOut(w, map[string]any{"user": user, "csrf": sess.CSRF, "reports": reports, "orders": orders, "bookings": bookings, "pdf_jobs": jobs, "free_reports": complimentary, "pdf_blockers": checkoutBlockers(s.Settings, a.Config, "pdf", complimentary), "details_loaded": !summary})
 		return nil
-	})
+	}
+	var err error
+	if summary {
+		err = a.Store.ViewKinds(r.Context(), []string{"users", "settings"}, respond)
+	} else if dashboard {
+		err = a.Store.viewAccount(r.Context(), sess.UserID, respond)
+	} else {
+		err = a.Store.View(r.Context(), respond)
+	}
+	if err != nil {
+		fail(w, 503, fmt.Errorf("account storage unavailable; please try again"))
+	}
 }
 
 // logout revokes the selected session and expires its matching cookie.
@@ -445,7 +467,7 @@ func (a *App) logout(w http.ResponseWriter, r *http.Request) {
 		name = "m4y_admin"
 	}
 	cookie, _ := r.Cookie(name)
-	e := a.Store.Update(r.Context(), func(s *State) error {
+	e := a.Store.updateAuthentication(r.Context(), []string{"sessions", "audits"}, func(s *State) error {
 		delete(s.Sessions, hash(cookie.Value))
 		audit(s, sess.UserID, "auth.logout", "")
 		return nil
@@ -503,7 +525,7 @@ func (a *App) getReport(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	e := a.Store.View(r.Context(), func(s *State) error {
+	e := a.Store.viewOwnedReport(r.Context(), r.PathValue("id"), sess.UserID, func(s *State) error {
 		v := s.Reports[r.PathValue("id")]
 		if v == nil || v.UserID != sess.UserID {
 			return fmt.Errorf("report not found")
@@ -551,7 +573,7 @@ func (a *App) privacy(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &in) {
 		return
 	}
-	e := a.Store.Update(r.Context(), func(s *State) error {
+	e := a.Store.updateAuthentication(r.Context(), []string{"users", "audits"}, func(s *State) error {
 		s.Users[sess.UserID].Marketing = in.Marketing
 		s.Users[sess.UserID].Analytics = in.Analytics
 		audit(s, sess.UserID, "privacy.marketing-consent-updated", strconv.FormatBool(in.Marketing))

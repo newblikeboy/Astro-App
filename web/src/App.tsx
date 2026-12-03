@@ -54,7 +54,7 @@ import LegacyDailyToolRedirect from "./LegacyDailyToolRedirect";
 import Hero from "./Hero";
 import GemstoneCollection from "./GemstoneCollection";
 import { getLanguage } from "./i18n";
-import { Button, ErrorBox } from "./UI";
+import { Button, ErrorBox, PendingNotice } from "./UI";
 import {
   navigate,
   useAppLocation,
@@ -321,6 +321,7 @@ function CustomerApp() {
   });
   const accountRef = useRef<Account | null>(null);
   const accountEpoch = useRef(0);
+  const accountRequest = useRef<AbortController | null>(null);
   useEffect(() => {
     if (view !== "home" || !config) return;
     const observer = new IntersectionObserver(
@@ -342,26 +343,35 @@ function CustomerApp() {
     return () => observer.disconnect();
   }, [view, !!config]);
   /** refreshAccount reloads customer-owned data while rejecting stale session responses. */
-  const refreshAccount = async () => {
+  const refreshAccount = async (details = view === "account") => {
     const epoch = accountEpoch.current;
+    accountRequest.current?.abort();
+    const request = new AbortController();
+    accountRequest.current = request;
     setAuthError("");
     try {
-      const a = await api<Account>("/me");
-      if (epoch !== accountEpoch.current) return null;
+      const a = await api<Account>(details ? "/me?dashboard=1" : "/me?summary=1", "GET", undefined, undefined, { signal: request.signal, timeoutMs: 30000 });
+      if (epoch !== accountEpoch.current || request.signal.aborted) return accountRef.current;
       setAccount(a);
       accountRef.current = a;
       return a;
     } catch (error) {
-      if (epoch !== accountEpoch.current) return null;
+      if (epoch !== accountEpoch.current || request.signal.aborted) return accountRef.current;
       if (error instanceof APIError && error.status === 401) {
         setAccount(null);
         accountRef.current = null;
       } else setAuthError((error as Error).message);
       return accountRef.current;
     } finally {
-      if (epoch === accountEpoch.current) setSessionResolved(true);
+      if (accountRequest.current === request) {
+        accountRequest.current = null;
+        if (epoch === accountEpoch.current) setSessionResolved(true);
+      }
     }
   };
+  useEffect(() => {
+    if (view === "account" && account?.details_loaded === false && !accountRequest.current) void refreshAccount(true);
+  }, [view, account?.user.id, account?.details_loaded]);
   useEffect(() => {
     if (!sessionResolved || authError) return;
     if ((view === "account" || savedReportID) && !account)
@@ -428,6 +438,7 @@ function CustomerApp() {
         }),
       );
     if (location.pathname === "/") track("landing_visit");
+    return () => accountRequest.current?.abort();
   }, []);
   useEffect(() => {
     sessionStorage.setItem("m4y-birth", JSON.stringify(birth));
@@ -440,7 +451,7 @@ function CustomerApp() {
   useEffect(() => {
     if (view !== "account" || !account) return;
     const timer = setInterval(() => {
-      void refreshAccount();
+      if (!accountRequest.current) void refreshAccount(true);
     }, 5000);
     return () => clearInterval(timer);
   }, [view, !!account]);
@@ -556,6 +567,7 @@ function CustomerApp() {
   async function logout(destination = "/login") {
     if (!account) return;
     await logoutCustomer(account.csrf);
+    accountRequest.current?.abort();
     accountEpoch.current++;
     setAccount(null);
     accountRef.current = null;
@@ -611,7 +623,7 @@ function CustomerApp() {
     try {
       // Recheck publication before calculating from a previously opened video page.
       if (videoSlug) await api("/video-links/" + encodeURIComponent(videoSlug));
-      const result = await api<Report>("/kundli", "POST", birth);
+      const result = await api<Report>("/kundli", "POST", birth, undefined, { timeoutMs: 45000 });
       setReport(result);
       setView("report");
       window.scrollTo(0, 0);
@@ -1001,11 +1013,11 @@ function CustomerApp() {
               />
             )}
           {view === "account" &&
-            (account ? (
+            (account && account.details_loaded !== false ? (
               <AccountView
                 account={account}
                 setReport={(r) => {
-                  setReport(r);
+                  setReport(null);
                   navigate("/account/reports/" + encodeURIComponent(r.id));
                   window.scrollTo(0, 0);
                 }}
@@ -1026,7 +1038,7 @@ function CustomerApp() {
                     </Button>
                   </>
                 ) : (
-                  <p role="status">{t("Checking your session\u2026")}</p>
+                  <PendingNotice label={account ? "आपका खाता खोला जा रहा है…" : "Checking your session\u2026"}/>
                 )}
               </div>
             ))}
@@ -1041,15 +1053,16 @@ function CustomerApp() {
                     throw new Error(
                       "Unable to open your account. Please try again.",
                     );
-                  await api(
+                  const analytics = localStorage.getItem("m4y-analytics") === "yes";
+                  if (a.user.analytics !== analytics) await api(
                     "/privacy",
                     "PUT",
                     {
                       marketing: a.user.marketing,
-                      analytics:
-                        localStorage.getItem("m4y-analytics") === "yes",
+                      analytics,
                     },
                     a.csrf,
+                    { timeoutMs: 30000 },
                   ).catch((error) => setToast(error.message));
                   resumeAfterLogin();
                 } finally {
@@ -1379,9 +1392,10 @@ function BirthForm({
   const expanded = open && !birth.place_id;
   return (
     <form className="birth-form" onSubmit={submit}>
+      <fieldset className="birth-form-fields" disabled={loading} aria-busy={loading} aria-labelledby="birth-form-title">
       <div className="form-heading">
         <div>
-          <h3>{t("जन्म विवरण")}</h3>
+          <h3 id="birth-form-title">{t("जन्म विवरण")}</h3>
           <p>{t("अपनी सही जानकारी भरें")}</p>
         </div>
         <span className="free-label">{t("निःशुल्क")}</span>
@@ -1545,9 +1559,11 @@ function BirthForm({
         </>
       )}
       <ErrorBox error={t(error)} />
+      </fieldset>
+      {loading && <PendingNotice label="कुंडली तैयार हो रही है…" hint="गणना पूरी होने पर आपकी कुंडली अपने-आप खुल जाएगी।"/>}
       <Button type="submit" className="full" busy={loading}>
-        {t("मेरी निःशुल्क कुंडली बनाएँ ")}
-        <ArrowRight size={18} />
+        {t(loading ? "कुंडली तैयार हो रही है…" : "मेरी निःशुल्क कुंडली बनाएँ ")}
+        {!loading && <ArrowRight size={18} />}
       </Button>
       <p className="form-privacy">
         <LockKeyhole size={12} />
@@ -1756,7 +1772,7 @@ function AccountView({
   logout,
 }: {
   account: Account;
-  setReport: (r: Report) => void;
+  setReport: (r: Account["reports"][number]) => void;
   onNew: () => void;
   onBuy: (p: "pdf" | "consultation") => void;
   refresh: () => Promise<unknown>;

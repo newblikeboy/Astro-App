@@ -10,28 +10,46 @@ export class APIError extends Error {
     this.name = "APIError";
   }
 }
-/** api sends same-origin JSON requests with cookies and optional CSRF, throwing APIError for failed responses. */
+/** api sends same-origin JSON with optional CSRF, cancellation and a deadline; failed mutations are never automatically retried. */
 export async function api<T>(
   path: string,
   method = "GET",
   body?: unknown,
   csrf?: string,
+  options: { signal?: AbortSignal; timeoutMs?: number } = {},
 ): Promise<T> {
-  const res = await fetch("/api" + path, {
-    method,
-    credentials: "same-origin",
-    headers: {
-      "Content-Type": "application/json",
-      ...(csrf ? { "X-CSRF-Token": csrf } : {}),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({
-    error: t("सर्वर से संपर्क नहीं हो पाया। फिर कोशिश करें।"),
-  }));
-  if (!res.ok)
-    throw new APIError(t(data.error || "अनुरोध पूरा नहीं हुआ।"), res.status);
-  return data as T;
+  const controller = options.timeoutMs ? new AbortController() : null;
+  let timedOut = false;
+  /** abort forwards caller cancellation to the bounded request without marking it as a timeout. */
+  const abort = () => controller?.abort();
+  if (options.signal?.aborted) abort();
+  else options.signal?.addEventListener("abort", abort, { once: true });
+  const timer = options.timeoutMs ? setTimeout(() => { timedOut = true; controller?.abort(); }, options.timeoutMs) : undefined;
+  try {
+    const res = await fetch("/api" + path, {
+      method,
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        ...(csrf ? { "X-CSRF-Token": csrf } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: controller?.signal || options.signal,
+    });
+    const data = await res.json().catch(() => ({
+      error: t("सर्वर से संपर्क नहीं हो पाया। फिर कोशिश करें।"),
+    }));
+    if (!res.ok)
+      throw new APIError(t(data.error || "अनुरोध पूरा नहीं हुआ।"), res.status);
+    if (timedOut) throw new Error("request timed out");
+    return data as T;
+  } catch (cause) {
+    if (timedOut) throw new APIError(t("अनुरोध में समय लग रहा है। कृपया फिर कोशिश करें।"), 0);
+    throw cause;
+  } finally {
+    if (timer) clearTimeout(timer);
+    options.signal?.removeEventListener("abort", abort);
+  }
 }
 /** money formats exact integer paise for display, returning an unavailable label for unsafe values. */
 export const money = (p: number) =>

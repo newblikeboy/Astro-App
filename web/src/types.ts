@@ -236,11 +236,12 @@ export type ChannelVideo = {
   published_at: string;
 };
 export type Account = {
+  details_loaded?: boolean;
   free_reports?: boolean;
   pdf_blockers?: string[];
-  user: { id: string; phone: string; email?: string; marketing: boolean };
+  user: { id: string; phone: string; email?: string; marketing: boolean; analytics?: boolean };
   csrf: string;
-  reports: Report[];
+  reports: Pick<Report, "id" | "birth" | "place" | "created">[];
   orders: Order[];
   bookings: Booking[];
   pdf_jobs: Job[];

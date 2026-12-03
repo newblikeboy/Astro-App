@@ -1,4 +1,10 @@
 {
+  "अनुरोध में समय लग रहा है। कृपया फिर कोशिश करें।": "The request is taking too long. Please try again.",
+  "लॉग इन किया जा रहा है…": "Logging you in…",
+  "आपका खाता खोला जा रहा है…": "Opening your account…",
+  "खाता बनाया जा रहा है…": "Creating your account…",
+  "कुंडली तैयार हो रही है…": "Preparing your Kundli…",
+  "गणना पूरी होने पर आपकी कुंडली अपने-आप खुल जाएगी।": "Your Kundli will open automatically when the calculation finishes.",
   "स्रोत कोड": "Source code",
   "तृतीय-पक्ष सूचनाएँ": "Third-party notices",
   "सॉफ़्टवेयर बिना वारंटी के उपलब्ध है।": "Software is provided without warranty.",

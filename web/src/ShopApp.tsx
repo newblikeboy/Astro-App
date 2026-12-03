@@ -98,7 +98,7 @@ export default function ShopApp() {
   /** refreshAccount reloads the customer session/purchases and handles an unauthenticated shop visitor. */
   async function refreshAccount() {
     try {
-      const a = await api<Account>("/me");
+      const a = await api<Account>("/me?dashboard=1");
       setAccount(a);
       return a;
     } catch (e) {

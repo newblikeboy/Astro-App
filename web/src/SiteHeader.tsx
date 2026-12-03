@@ -45,7 +45,7 @@ export default function SiteHeader({ accountControl, signedIn, accountHref, subt
   useEffect(() => {
     if (signedIn !== undefined) return;
     let active = true;
-    void api<Account>("/me").then(value => { if (active) setSession(value); }).catch(() => { if (active) setSession(null); });
+    void api<Account>("/me?summary=1").then(value => { if (active) setSession(value); }).catch(() => { if (active) setSession(null); });
     return () => { active = false; };
   }, [signedIn]);
 
