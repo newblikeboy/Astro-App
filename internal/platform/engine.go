@@ -169,6 +169,9 @@ func calculateReport(c Config, b Birth, rules map[string]Rule, now time.Time, ex
 		r.Transits = &snapshot
 	}
 	r.SourceReadings = sourceReadings(r)
+	r.SourceReadingVersion = sourceReadingVersion
+	r.SourceHouseRoutes = sourceHouseRoutes(r)
+	r.SourceInterpretation = interpretedSourceReadings(r)
 	return r, nil
 }
 

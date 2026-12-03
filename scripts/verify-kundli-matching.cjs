@@ -438,19 +438,16 @@ process.chdir(require("node:path").resolve(__dirname, ".."));
       }
     }
     await page.locator(".language-selector select").selectOption("en");
-    await page
-      .locator(".site-header nav")
-      .getByRole("button", { name: "Kundli matching", exact: true })
-      .click();
+    await page.locator('[data-nav-group="kundli"]>button').focus();
+    await page.keyboard.press("ArrowDown");
+    await page.locator('#site-nav-kundli a[href="/kundli-matching"]').click();
     await page.waitForURL(base + "/kundli-matching");
     await page.locator("#matching-bride-name").waitFor();
     await page.goBack();
     await page.setViewportSize({ width: 339, height: 1000 });
     await page.locator(".menu-toggle").click();
-    await page
-      .locator(".site-header nav")
-      .getByRole("button", { name: "Kundli matching", exact: true })
-      .click();
+    await page.locator('[data-nav-group="kundli"]>button').click();
+    await page.locator('#site-nav-kundli a[href="/kundli-matching"]').click();
     await page.waitForURL(base + "/kundli-matching");
     evidence.checks.push(
       "desktop/mobile homepage entry and history navigation, blank details after refresh",

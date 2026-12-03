@@ -1,6 +1,7 @@
 package platform
 
 import (
+	"astroapp/backend/internal/swisseph"
 	_ "embed"
 	"encoding/json"
 	"html/template"
@@ -94,9 +95,11 @@ func (l pdfLocale) yes(value bool) string {
 func (l pdfLocale) templateFunctions(zone *time.Location) template.FuncMap {
 	return template.FuncMap{
 		"clock": pdfClockMinutes, "instant": pdfMinuteInstant, "money": pdfMoney, "join": strings.Join,
-		"birthDate": pdfBirthDate,
-		"date":      func(v time.Time) string { return l.date(v, zone) },
-		"label":     l.text, "sign": l.sign, "t": l.text,
+		"birthDate":        pdfBirthDate,
+		"nakshatraLord":    func(number int) string { return l.text(swisseph.NakshatraLord(number)) },
+		"planetSignStatus": l.planetSignStatus,
+		"date":             func(v time.Time) string { return l.date(v, zone) },
+		"label":            l.text, "sign": l.sign, "t": l.text,
 		"category": func(value string) string { return l.text(pdfCategory(value)) },
 		"ruleText": func(rule Rule) string {
 			if l.language == "en" && strings.TrimSpace(rule.English) != "" {

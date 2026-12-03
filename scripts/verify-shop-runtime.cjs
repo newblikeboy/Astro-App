@@ -28,13 +28,14 @@ if(!['localhost','127.0.0.1'].includes(target.hostname)||target.protocol!=='http
     await page.goto(baseURL+'/shop');await page.locator('.gem-card').first().waitFor();
     assert.equal(await page.locator('.gem-card').count(),6);
     await page.locator('.language-selector select').selectOption('en');
-    await page.setViewportSize({width:339,height:950});await page.locator('.shop-menu').click();assert(await page.locator('.shop-header nav').isVisible());
-    await page.locator('.shop-header nav a[href="/shop/orders"]').click();await page.waitForURL('**/shop/orders');
+    await page.setViewportSize({width:339,height:950});await page.locator('.menu-toggle').click();await page.locator('[data-nav-group="gemstones"]>button').click();
+    await page.locator('#site-nav-gemstones a[href="/shop/orders"]').click();await page.waitForURL('**/shop/orders');
     const next=await page.locator('.shop-empty a').getAttribute('href');assert.equal(new URL(next,baseURL).searchParams.get('next'),'/shop/orders');
     for(const width of [1440,339]){
       await page.goto(baseURL);await page.setViewportSize({width,height:950});await page.locator('.language-selector select').selectOption('en');
       if(width<1201)await page.locator('.menu-toggle').click();
-      await page.locator('#primary-navigation').getByRole('button',{name:'Gemstones',exact:true}).click();await page.waitForURL('**/#gemstones');
+      await page.locator('[data-nav-group="gemstones"]>button').focus();await page.keyboard.press('ArrowDown');
+      await page.locator('#site-nav-gemstones a[href="/#gemstones"]').click();await page.waitForURL('**/#gemstones');
       await page.locator('#gemstones .home-stone').first().waitFor();assert.equal(await page.locator('#gemstones .home-stone').count(),6);
       if(width<1201)assert.equal(await page.locator('#primary-navigation.nav-open').count(),0);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`Home collection/${width} overflow`);

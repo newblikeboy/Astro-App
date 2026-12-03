@@ -32,7 +32,9 @@
   z-index: 50;
 }
 .profile-options a,
-.profile-options button {
+.profile-options button,
+.profile-inline a,
+.profile-inline button {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -49,24 +51,31 @@
   cursor: pointer;
 }
 .profile-options a:hover,
-.profile-options button:hover {
+.profile-options button:hover,
+.profile-inline a:hover,
+.profile-inline button:hover {
   background: var(--cream);
 }
-.profile-options .profile-logout {
+.profile-options .profile-logout,
+.profile-inline .profile-logout {
   margin-top: 6px;
   border-top: 1px solid var(--line);
   border-radius: 0 0 8px 8px;
   color: var(--action);
 }
-.profile-options p {
+.profile-options p,
+.profile-inline p {
   padding: 0 12px;
   font-size: 13px;
   color: var(--action);
 }
-.profile-options button:disabled {
+.profile-options button:disabled,
+.profile-inline button:disabled {
   cursor: wait;
   opacity: .65;
 }
+.profile-inline{padding:6px;background:#fffdf7;border:1px solid var(--line);border-radius:8px;margin:4px 0 12px}
+.profile-inline a+ a{border-top:1px solid #f3e4d5;border-radius:0}
 /* Keep the 44-pixel profile control inside the narrowest signed-in headers in both languages. */
 @media (max-width: 360px) {
   .site-header .nav-wrap:has(.profile-menu) {

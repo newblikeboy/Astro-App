@@ -8,6 +8,10 @@ const assert = require("node:assert/strict");
 /** verify checks board provenance and natal sign matching for all planets, including the board's two-sign nodal convention. */
 async function verify() {
   const data = JSON.parse(fs.readFileSync("internal/platform/data/guruji-graha-signs.json","utf8"));
+  const labels = JSON.parse(fs.readFileSync("internal/swisseph/data/planet-labels.json","utf8"));
+  const report = JSON.parse(fs.readFileSync("tmp/source-only-qa/report.json","utf8"));
+  const approvedNodeSigns=["Neutral sign","Friend sign","Friend sign","Enemy sign","Enemy sign","Friend sign","Friend sign","Neutral sign","Enemy sign","Friend sign","Friend sign","Enemy sign"];
+  for(const name of ["Rahu","Ketu"])assert.deepEqual(labels.node_sign_relations[name],[-1,-1,0,1,-1,1,1]);
   assert.equal(crypto.createHash("sha256").update(fs.readFileSync(data.source.file)).digest("hex"),data.source.sha256);
   assert.equal(new Set(data.records.map(record=>record.planet)).size,9);
   for (const record of data.records) {
@@ -34,13 +38,24 @@ async function verify() {
     await page.locator(".natal-table-with-status").waitFor();
     for(const language of ["hi","en"]){
       await page.locator(`#qa-${language}`).click();
+      for(const planet of report.chart.planets){
+        assert.equal(await page.locator(`.natal-table tr[data-planet="${planet.name}"] [data-nakshatra-lord]`).getAttribute("data-nakshatra-lord"),labels.nakshatra_lords[(planet.nakshatra_number-1)%9]);
+      }
       for(let sign=1;sign<=12;sign++){
         await page.locator("#qa-sign").selectOption(String(sign));
         for(const record of data.records){
-          const expected=record.exalted_signs.includes(sign)?"exalted":record.debilitated_signs.includes(sign)?"debilitated":"unclassified";
+          const lord=labels.sign_lords[sign-1];
+          const from=labels.planets.indexOf(record.planet),to=labels.planets.indexOf(lord);
+          const natural=from<0?labels.node_sign_relations[record.planet]?.[to]??null:labels.natural_relations[from][to];
+          const relationship=record.planet===lord?"Own sign":natural===null?"Not assigned":natural>0?"Friend sign":natural<0?"Enemy sign":"Neutral sign";
+          const naturalStatus=record.planet===lord?"own":natural===null?"unclassified":natural>0?"friend":natural<0?"enemy":"neutral";
+          const expected=record.exalted_signs.includes(sign)?"exalted":record.debilitated_signs.includes(sign)?"debilitated":naturalStatus;
           const cell=page.locator(`.natal-table tr[data-planet="${record.planet}"] .graha-sign-status`);
           assert.equal(await cell.getAttribute("data-status"),expected,`${record.planet}/${sign}`);
-          assert.equal(await cell.innerText(),expected==="exalted"?(language==="hi"?"उच्च राशि":"Exaltation sign"):expected==="debilitated"?(language==="hi"?"नीच राशि":"Debilitation sign"):"—");
+          const primary={exalted:["उच्च राशि","Exaltation sign"],debilitated:["नीच राशि","Debilitation sign"],own:["स्वराशि","Own sign"],friend:["मित्र राशि","Friend sign"],enemy:["शत्रु राशि","Enemy sign"],neutral:["सम राशि","Neutral sign"],unclassified:["—","—"]};
+          assert.equal(await cell.innerText(),primary[expected][language==="hi"?0:1]);
+          assert.equal(await page.locator(`.natal-table tr[data-planet="${record.planet}"] .graha-sign-relationship`).getAttribute("data-relationship"),relationship,`${record.planet}/${sign} natural relationship`);
+          if(from<0)assert.equal(relationship,approvedNodeSigns[sign-1],`${record.planet}/${sign} Guruji-approved rule`);
         }
       }
       await page.locator("#qa-sign").selectOption("6");
@@ -60,8 +75,8 @@ async function verify() {
     await page.locator("#qa-lagna").selectOption("0");
     assert.equal(await page.locator(".natal-table").count(),0);
     assert.deepEqual(errors,[]);
-    fs.writeFileSync("tmp/source-only-qa/guruji-graha-signs-validation.json",JSON.stringify({results,planetSignChecks:216,nodalTwoSignConvention:true,sourceImageHash:true,gzipRoundTrip:true,unknownTimeNoClassification:true,seriousAccessibilityViolations:0},null,2));
-    console.log(JSON.stringify({planetSignChecks:216,responsiveViews:results.length,nodalTwoSignConvention:true,seriousAccessibilityViolations:0}));
+    fs.writeFileSync("tmp/source-only-qa/guruji-graha-signs-validation.json",JSON.stringify({results,planetSignChecks:216,nodeSignChecks:48,gurujiApprovedNodeRule:true,nodalTwoSignConvention:true,sourceImageHash:true,gzipRoundTrip:true,unknownTimeNoClassification:true,seriousAccessibilityViolations:0},null,2));
+    console.log(JSON.stringify({planetSignChecks:216,nodeSignChecks:48,gurujiApprovedNodeRule:true,responsiveViews:results.length,nodalTwoSignConvention:true,seriousAccessibilityViolations:0}));
   }finally{if(browser)await browser.close();for(const file of created.reverse())fs.unlinkSync(file);}
 }
 verify().catch(error=>{console.error(error);process.exitCode=1;});

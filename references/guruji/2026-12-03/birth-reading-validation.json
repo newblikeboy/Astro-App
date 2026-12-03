@@ -1,0 +1,1379 @@
+{
+  "catalog_sha256": "ef3bef5ae9f264785fa990a84600a05bba05c5d7579e9ffc1ca56204046c5cbd",
+  "articles": 75,
+  "word_changes": 0,
+  "records": [
+    {
+      "category": "राशिफल",
+      "key": "मेष",
+      "pages": [
+        1,
+        10
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "राशिफल",
+      "key": "वृषभ",
+      "pages": [
+        10,
+        21
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "राशिफल",
+      "key": "मिथुन",
+      "pages": [
+        21,
+        28
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "राशिफल",
+      "key": "कर्क",
+      "pages": [
+        28,
+        36
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "राशिफल",
+      "key": "सिंह",
+      "pages": [
+        36,
+        42
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "राशिफल",
+      "key": "कन्या",
+      "pages": [
+        43,
+        50
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "relationships",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "राशिफल",
+      "key": "तुला",
+      "pages": [
+        50,
+        57
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "राशिफल",
+      "key": "वृश्चिक",
+      "pages": [
+        57,
+        64
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "राशिफल",
+      "key": "धनु",
+      "pages": [
+        64,
+        70
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "राशिफल",
+      "key": "मकर",
+      "pages": [
+        70,
+        78
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "finance",
+        "relationships"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "राशिफल",
+      "key": "कुंभ",
+      "pages": [
+        78,
+        84
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "relationships",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "राशिफल",
+      "key": "मीन",
+      "pages": [
+        84,
+        92
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "लग्न",
+      "key": "मेष",
+      "pages": [
+        1,
+        12
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "लग्न",
+      "key": "वृष",
+      "pages": [
+        12,
+        24
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "लग्न",
+      "key": "मिथुन",
+      "pages": [
+        24,
+        35
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "finance",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "लग्न",
+      "key": "कर्क",
+      "pages": [
+        35,
+        44
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "finance",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "लग्न",
+      "key": "सिंह",
+      "pages": [
+        44,
+        55
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "लग्न",
+      "key": "कन्या",
+      "pages": [
+        55,
+        66
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "लग्न",
+      "key": "तुला",
+      "pages": [
+        66,
+        78
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "लग्न",
+      "key": "वृश्चिक",
+      "pages": [
+        78,
+        91
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "लग्न",
+      "key": "धनु",
+      "pages": [
+        91,
+        105
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "लग्न",
+      "key": "मकर",
+      "pages": [
+        105,
+        118
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "लग्न",
+      "key": "कुंभ",
+      "pages": [
+        118,
+        130
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "लग्न",
+      "key": "मीन",
+      "pages": [
+        130,
+        143
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "वारफल",
+      "key": "सोमवार",
+      "pages": [
+        1,
+        8
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "वारफल",
+      "key": "मंगलवार",
+      "pages": [
+        8,
+        14
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "वारफल",
+      "key": "बुधवार",
+      "pages": [
+        14,
+        22
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "finance",
+        "relationships",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "वारफल",
+      "key": "गुरुवार",
+      "pages": [
+        22,
+        29
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "वारफल",
+      "key": "शुक्रवार",
+      "pages": [
+        29,
+        38
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "वारफल",
+      "key": "शनिवार",
+      "pages": [
+        38,
+        46
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "वारफल",
+      "key": "रविवार",
+      "pages": [
+        46,
+        52
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "finance",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "तिथिफल",
+      "key": "प्रतिपदा",
+      "pages": [
+        53,
+        61
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "तिथिफल",
+      "key": "द्वितीया",
+      "pages": [
+        61,
+        71
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "तिथिफल",
+      "key": "तृतीया",
+      "pages": [
+        72,
+        83
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "तिथिफल",
+      "key": "चतुर्थी",
+      "pages": [
+        84,
+        97
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "तिथिफल",
+      "key": "पंचमी",
+      "pages": [
+        97,
+        111
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "तिथिफल",
+      "key": "षष्ठी",
+      "pages": [
+        111,
+        119
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "तिथिफल",
+      "key": "सप्तमी",
+      "pages": [
+        119,
+        130
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "तिथिफल",
+      "key": "अष्टमी",
+      "pages": [
+        130,
+        143
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "तिथिफल",
+      "key": "नवमी",
+      "pages": [
+        143,
+        156
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "तिथिफल",
+      "key": "दशमी",
+      "pages": [
+        156,
+        171
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "तिथिफल",
+      "key": "एकादशी",
+      "pages": [
+        171,
+        181
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "तिथिफल",
+      "key": "द्वादशी",
+      "pages": [
+        181,
+        195
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "तिथिफल",
+      "key": "त्रयोदशी",
+      "pages": [
+        195,
+        211
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "तिथिफल",
+      "key": "चतुर्दशी",
+      "pages": [
+        211,
+        225
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "तिथिफल",
+      "key": "चतुर्दशी",
+      "pages": [
+        225,
+        239
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "तिथिफल",
+      "key": "पूर्णिमा",
+      "pages": [
+        239,
+        256
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "तिथिफल",
+      "key": "अमावस्या",
+      "pages": [
+        256,
+        266
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "अश्विनी",
+      "pages": [
+        1,
+        7
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "भरणी",
+      "pages": [
+        7,
+        16
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "कृत्तिका",
+      "pages": [
+        16,
+        24
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "रोहिणी",
+      "pages": [
+        24,
+        32
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "मृगशिरा",
+      "pages": [
+        32,
+        41
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "आर्द्रा",
+      "pages": [
+        41,
+        50
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "पुनर्वसु",
+      "pages": [
+        50,
+        58
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "पुष्य",
+      "pages": [
+        58,
+        67
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "आश्लेषा",
+      "pages": [
+        67,
+        77
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "मघा",
+      "pages": [
+        77,
+        88
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "पूर्वाफाल्गुनी",
+      "pages": [
+        88,
+        98
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family",
+        "wellbeing"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "उत्तराफाल्गुनी",
+      "pages": [
+        98,
+        110
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "हस्त",
+      "pages": [
+        110,
+        122
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "education",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "चित्रा",
+      "pages": [
+        122,
+        131
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "स्वाती",
+      "pages": [
+        131,
+        141
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "विशाखा",
+      "pages": [
+        141,
+        151
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "अनुराधा",
+      "pages": [
+        152,
+        161
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "ज्येष्ठा",
+      "pages": [
+        162,
+        172
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "मूल",
+      "pages": [
+        172,
+        183
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "पूर्वाषाढ़ा",
+      "pages": [
+        183,
+        193
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "उत्तराषाढ़ा",
+      "pages": [
+        193,
+        203
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "श्रवण",
+      "pages": [
+        203,
+        214
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "धनिष्ठा",
+      "pages": [
+        214,
+        225
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "शतभिषा",
+      "pages": [
+        225,
+        236
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "पूर्वाभाद्रपद",
+      "pages": [
+        236,
+        247
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "उत्तराभाद्रपद",
+      "pages": [
+        247,
+        256
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "category": "नक्षत्र",
+      "key": "रेवती",
+      "pages": [
+        256,
+        266
+      ],
+      "general_paragraphs": 1,
+      "topics": [
+        "general",
+        "personality",
+        "career",
+        "finance",
+        "relationships",
+        "family"
+      ],
+      "exact_reconstruction": true
+    }
+  ]
+}

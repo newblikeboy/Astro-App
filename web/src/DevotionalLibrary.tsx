@@ -92,7 +92,7 @@ export default function DevotionalLibrary() {
 
   return <div className="devotional-layout">
     <a className="skip" href="#main">{t("मुख्य सामग्री पर जाएँ")}</a>
-    <PortalHeader />
+    <PortalHeader navigation />
     <main id="main" className="devotional-page">
       <a className="devotional-back" href={selected ? listPath : "/"}
         onClick={(event) => followRoute(event, selected ? listPath : "/")}>

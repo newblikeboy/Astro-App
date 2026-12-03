@@ -3,12 +3,14 @@ import LanguageSelector from "./LanguageSelector";
 import Brand from "./Brand";
 import CartLink from "./CartLink";
 import SourceLinks from "./SourceLinks";
+import SiteHeader from "./SiteHeader";
 import { t } from "./i18n";
 import { followRoute } from "./routing";
 import "./portal.css";
 
-/** PortalHeader renders standalone-page branding, language selection, customer cart and separate admin navigation. */
-export function PortalHeader({ admin = false }: { admin?: boolean }) {
+/** PortalHeader keeps compact private/authentication shells and opts public feature pages into the shared navigation. */
+export function PortalHeader({ admin = false, navigation = false }: { admin?: boolean; navigation?: boolean }) {
+  if (navigation && !admin) return <SiteHeader/>;
   return (
     <header className={`portal-header ${admin ? "portal-header-admin" : ""}`}>
       <a

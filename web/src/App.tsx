@@ -16,7 +16,6 @@ import {
   LoaderCircle,
   LockKeyhole,
   LogOut,
-  Menu,
   Play,
   Plus,
   ShieldCheck,
@@ -43,11 +42,15 @@ import PaymentView from "./PaymentView";
 import RemedyPDFDownload from "./RemedyPDFDownload";
 import LanguageSelector from "./LanguageSelector";
 import Brand from "./Brand";
-import CartLink from "./CartLink";
-import ProfileMenu from "./ProfileMenu";
+import SiteHeader from "./SiteHeader";
+import { keepLocationInputFocus } from "./location-interaction";
+import { searchPlaceSuggestions } from "./place-search";
+import { dailyToolLinks, dailyToolPath } from "./daily-tool-navigation";
+import { logoutCustomer } from "./customer-session";
 import { VideoIntroduction, VideoReading } from "./VideoJourney";
 import { useVideoLink } from "./useVideoLink";
-import Panchang from "./Panchang";
+import DailyToolsDirectory from "./DailyToolsDirectory";
+import LegacyDailyToolRedirect from "./LegacyDailyToolRedirect";
 import Hero from "./Hero";
 import GemstoneCollection from "./GemstoneCollection";
 import { getLanguage } from "./i18n";
@@ -73,6 +76,7 @@ const MatchingApp = lazy(() => import("./MatchingApp"));
 const DevotionalLibrary = lazy(() => import("./DevotionalLibrary"));
 const PujaLibrary = lazy(() => import("./PujaLibrary"));
 const VivahMuhurat = lazy(() => import("./VivahMuhurat"));
+const DailyToolPage = lazy(() => import("./DailyToolPage"));
 const initialBirth: Birth = {
   name: "",
   date: "",
@@ -80,6 +84,10 @@ const initialBirth: Birth = {
   place_id: "",
   unknown_time: false,
 };
+/** editableBirth prepares new form input and clears any retained time from a legacy unknown-time draft without changing its report. */
+function editableBirth(birth: Birth): Birth {
+  return { ...birth, time: birth.unknown_time ? "" : birth.time, unknown_time: false };
+}
 /** Modal renders a labelled dialog with focus management and the supplied close action. */
 function Modal({
   title,
@@ -128,8 +136,10 @@ function Modal({
 export default function App() {
   const { language } = useLanguage();
   const route = useAppLocation();
+  const dailyPage = dailyToolLinks.find(tool => tool.path === route.pathname);
+  const legacyTool = route.pathname === "/" ? dailyToolLinks.find(tool => tool.id === route.searchParams.get("tool")) : undefined;
   useEffect(() => {
-    const title = route.pathname.startsWith("/admin")
+    const title = dailyPage ? t(dailyPage.label) : route.pathname.startsWith("/admin")
       ? t("Administration")
       : route.pathname === "/login"
         ? t("Log in to your account")
@@ -155,6 +165,7 @@ export default function App() {
       route.pathname !== "/shop" &&
       route.pathname !== "/vivah-muhurat" &&
       !readingLibrary &&
+      !dailyPage &&
       !route.pathname.startsWith("/shop/stones/")
     ) {
       const meta = document.createElement("meta");
@@ -164,6 +175,8 @@ export default function App() {
       document.head.append(meta);
     }
   }, [route.pathname, language]);
+  if (legacyTool) return <LegacyDailyToolRedirect tool={legacyTool}/>;
+  if (dailyPage) return <Suspense fallback={<main className="boot" role="status">{t("Opening your workspace…")}</main>}><DailyToolPage key={dailyPage.id} tool={dailyPage}/></Suspense>;
   if (route.pathname === "/vivah-muhurat")
     return <Suspense fallback={<main className="boot" role="status">{t("Opening your workspace…")}</main>}><VivahMuhurat /></Suspense>;
   if (route.pathname === "/puja-vidhi" || route.pathname.startsWith("/puja-vidhi/"))
@@ -269,7 +282,7 @@ function CustomerApp() {
   const [reportLoading, setReportLoading] = useState(false);
   const [birth, setBirth] = useState<Birth>(() => {
     try {
-      return (
+      return editableBirth(
         JSON.parse(sessionStorage.getItem("m4y-birth") || "null") ||
         initialBirth
       );
@@ -291,7 +304,6 @@ function CustomerApp() {
     [payment, setPayment] = useState<Order | null>(null),
     [policy, setPolicy] = useState<string | null>(null),
     [sample, setSample] = useState(false),
-    [menu, setMenu] = useState(false),
     [toast, setToast] = useState("");
   const [consent, setConsent] = useState(
       () => localStorage.getItem("m4y-analytics") || "",
@@ -301,7 +313,6 @@ function CustomerApp() {
   const afterLogin = useRef<null | (() => void)>(null);
   const finishingLogin = useRef(false);
   const previousView = useRef(view);
-  const [skySelection, setSkySelection] = useState({ index: 0, id: 0 });
   const videoRail = useRef<HTMLDivElement>(null);
   const [activeAnchor, setActiveAnchor] = useState("");
   const [videoScroll, setVideoScroll] = useState({
@@ -330,26 +341,6 @@ function CustomerApp() {
     }
     return () => observer.disconnect();
   }, [view, !!config]);
-  useEffect(() => {
-    if (!menu) return;
-    /** close closes the mobile navigation on Escape and restores focus to its toggle. */
-    const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMenu(false);
-        document.querySelector<HTMLButtonElement>(".menu-toggle")?.focus();
-      }
-    };
-    /** outside closes mobile navigation when a pointer action occurs outside the site header. */
-    const outside = (event: PointerEvent) => {
-      if (!(event.target as Element).closest(".site-header")) setMenu(false);
-    };
-    document.addEventListener("keydown", close);
-    document.addEventListener("pointerdown", outside);
-    return () => {
-      document.removeEventListener("keydown", close);
-      document.removeEventListener("pointerdown", outside);
-    };
-  }, [menu]);
   /** refreshAccount reloads customer-owned data while rejecting stale session responses. */
   const refreshAccount = async () => {
     const epoch = accountEpoch.current;
@@ -384,7 +375,6 @@ function CustomerApp() {
       sessionStorage.removeItem("m4y-login-intent");
     }
     previousView.current = view;
-    setMenu(false);
   }, [view]);
   useEffect(() => {
     try {
@@ -473,7 +463,6 @@ function CustomerApp() {
   /** home closes navigation, respects reduced motion, and brings the selected section or first birth field into reach. */
   const home = (anchor?: string) => {
     navigate("/" + (anchor === "kundli" ? videoSuffix : "") + (anchor ? "#" + anchor : ""));
-    setMenu(false);
     setTimeout(() => {
       const behavior = window.matchMedia("(prefers-reduced-motion: reduce)")
         .matches
@@ -497,11 +486,22 @@ function CustomerApp() {
     sessionStorage.setItem("m4y-login-intent", intent);
     navigate(loginPath(view === "report" ? route.pathname + videoSuffix : "/account"));
   };
-  /** openTools selects the requested daily/sky tool and scrolls to its landing-page panel. */
-  const openTools = (index: number) => {
-    setSkySelection((value) => ({ index, id: value.id + 1 }));
-    home("panchang");
+  /** openNavigation selects an implemented tool or section, including repeated selections of the current URL. */
+  const openNavigation = (href: string) => {
+    const target = new URL(href, location.origin);
+    if (target.pathname === "/" && target.hash === "#kundli") { home("kundli"); return; }
+    navigate(href);
+    requestAnimationFrame(() => {
+      if (target.pathname === "/" && ["#panchang", "#gemstones", "#videos"].includes(target.hash)) document.getElementById(target.hash.slice(1))?.scrollIntoView({ block: "start" });
+    });
   };
+  /** openTools preserves hero shortcuts while giving their destinations the same shareable URLs as the menu. */
+  const openTools = (index: number) => openNavigation(dailyToolPath(dailyToolLinks.find(tool => tool.index === index)?.id || "panchang"));
+  useEffect(() => {
+    if (view !== "home" || !config || !["#kundli", "#panchang", "#gemstones", "#videos"].includes(route.hash)) return;
+    const frame = requestAnimationFrame(() => document.getElementById(route.hash.slice(1))?.scrollIntoView({ block: "start" }));
+    return () => cancelAnimationFrame(frame);
+  }, [view, !!config, route.hash, route.search]);
   useEffect(() => {
     const rail = videoRail.current;
     if (!rail) return;
@@ -555,13 +555,11 @@ function CustomerApp() {
   /** logout revokes the customer session and clears private report state before returning to the requested public screen. */
   async function logout(destination = "/login") {
     if (!account) return;
-    await api("/logout", "POST", {}, account.csrf);
+    await logoutCustomer(account.csrf);
     accountEpoch.current++;
     setAccount(null);
     accountRef.current = null;
     setReport(null);
-    sessionStorage.removeItem("m4y-guest-report");
-    sessionStorage.removeItem("m4y-login-intent");
     afterLogin.current = null;
     navigate(destination, true);
   }
@@ -697,117 +695,9 @@ function CustomerApp() {
         {t("मुख्य सामग्री पर जाएँ")}
       </a>
       {publicLayout ? (
-        <header className="site-header">
-          <div className="nav-wrap">
-            <a
-              href="/"
-              className="brand"
-              onClick={(e) => {
-                e.preventDefault();
-                home();
-              }}
-            >
-              <Brand />
-            </a>
-            <nav
-              id="primary-navigation"
-              className={menu ? "nav-open" : ""}
-              aria-label={t("मुख्य नेविगेशन")}
-            >
-              <button
-                className="nav-primary"
-                aria-current={
-                  view === "home" && activeAnchor === "kundli"
-                    ? "location"
-                    : undefined
-                }
-                onClick={() => home("kundli")}
-              >
-                {t("निःशुल्क कुंडली")}
-              </button>
-              <button
-                aria-current={
-                  view === "home" && activeAnchor === "panchang"
-                    ? "location"
-                    : undefined
-                }
-                onClick={() => openTools(0)}
-              >
-                {t("Panchang")}
-              </button>
-              <button onClick={() => { setMenu(false); navigate("/bhakti"); }}>
-                {t("भक्ति संग्रह")}
-              </button>
-              <button onClick={() => { setMenu(false); navigate("/puja-vidhi"); }}>
-                {t("Puja Vidhi")}
-              </button>
-              <button onClick={() => { setMenu(false); navigate("/vivah-muhurat"); }}>
-                {t("Vivah Muhurat")}
-              </button>
-              <button
-                onClick={() => {
-                  setMenu(false);
-                  navigate("/kundli-matching");
-                }}
-              >
-                {t("Kundli matching")}
-              </button>
-              <button
-                aria-current={
-                  view === "home" && activeAnchor === "gemstones"
-                    ? "location"
-                    : undefined
-                }
-                onClick={() => home("gemstones")}
-              >
-                {t("Gemstones")}
-              </button>
-              <button
-                aria-current={
-                  view === "home" && activeAnchor === "videos"
-                    ? "location"
-                    : undefined
-                }
-                onClick={() => home("videos")}
-              >
-                {t("वीडियो")}
-              </button>
-            </nav>
-            <LanguageSelector />
-            <CartLink />
-            {account ? <ProfileMenu onLogout={() => logout("/")} onNavigate={() => setMenu(false)} /> : <a
-              className="account-button"
-              href={headerLoginPath}
-              aria-label={t("Log in")}
-              onClick={(event) => {
-                if (
-                  event.button ||
-                  event.metaKey ||
-                  event.ctrlKey ||
-                  event.shiftKey ||
-                  event.altKey
-                )
-                  return;
-                event.preventDefault();
-                setMenu(false);
-                navigate(headerLoginPath);
-              }}
-            >
-              <UserRound size={17} />
-              <span>{t("Log in")}</span>
-              <ArrowUpRight size={15} />
-            </a>}
-            <button
-              className="menu-toggle icon-button"
-              aria-controls="primary-navigation"
-              onClick={() => setMenu(!menu)}
-              aria-expanded={menu}
-              aria-label={t("नेविगेशन खोलें")}
-            >
-              {menu ? <X /> : <Menu />}
-            </button>
-          </div>
-        </header>
+        <SiteHeader activeAnchor={view === "home" ? activeAnchor : ""} onNavigate={openNavigation} signedIn={!!account} accountHref={account ? "/account" : headerLoginPath} onLogout={() => logout("/")}
+          accountControl={account ? undefined : <a className="account-button" href={headerLoginPath} aria-label={t("Log in")} onClick={event => followRoute(event, headerLoginPath)}><UserRound size={17} aria-hidden="true"/><span>{t("Log in")}</span></a>}
+        />
       ) : (
         <PortalHeader />
       )}
@@ -951,7 +841,7 @@ function CustomerApp() {
                 </div>
               </section>
               <GemstoneCollection />
-              <Panchang selection={skySelection} />
+              <DailyToolsDirectory />
               <section className="videos-section section-space" id="videos">
                 <div className="container">
                   <div className="section-heading">
@@ -1088,7 +978,7 @@ function CustomerApp() {
                 report.user_id === account.user.id)) && (
               video.link ? <VideoReading link={video.link} report={report}
                 onFull={() => navigate(route.pathname)}
-                onEdit={() => { setBirth(report.birth); home("kundli"); }}
+                onEdit={() => { setBirth(editableBirth(report.birth)); home("kundli"); }}
                 buy={buy}
               /> : <KundliReport
                 report={report}
@@ -1098,7 +988,7 @@ function CustomerApp() {
                 }
                 backLabel={savedReportID ? t("Back to account") : undefined}
                 onEditBirth={() => {
-                  setBirth(report.birth);
+                  setBirth(editableBirth(report.birth));
                   home("kundli");
                 }}
                 onSave={() =>
@@ -1377,7 +1267,7 @@ function CustomerApp() {
     </>
   );
 }
-/** BirthForm collects known or unknown birth-time details and requires a trusted birthplace selection. */
+/** BirthForm requires a birth date, local birth time and trusted birthplace for a new Kundli. */
 function BirthForm({
   birth,
   setBirth,
@@ -1400,8 +1290,9 @@ function BirthForm({
     [fold, setFold] = useState(false);
   const started = useRef(false);
   const root = useRef<HTMLDivElement>(null);
+  const placeSearch = useRef<AbortController | null>(null);
   useEffect(() => {
-    if (!birth.place_id) return;
+    if (!birth.place_id || selectedPlace?.id === birth.place_id) return;
     let active = true;
     void api<Place>("/places/" + encodeURIComponent(birth.place_id))
       .then((p) => {
@@ -1413,16 +1304,7 @@ function BirthForm({
     return () => {
       active = false;
     };
-  }, [birth.place_id]);
-  useEffect(() => {
-    if (selectedPlace?.id === birth.place_id) {
-      setQuery(
-        language === "hi"
-          ? selectedPlace.hindi + " · " + selectedPlace.name
-          : selectedPlace.name,
-      );
-    }
-  }, [selectedPlace, birth.place_id, language]);
+  }, [birth.place_id, selectedPlace?.id]);
   useEffect(() => {
     if (birth.place_id) {
       setPlaces([]);
@@ -1434,13 +1316,15 @@ function BirthForm({
     let active = true;
     setSearching(true);
     setSearchError("");
+    const abort = new AbortController();
+    placeSearch.current = abort;
     const timer = window.setTimeout(() => {
-      void api<Place[]>("/places?q=" + encodeURIComponent(query))
+      void searchPlaceSuggestions(query, abort.signal)
         .then((results) => {
-          if (active) setPlaces(results);
+          if (active && !abort.signal.aborted) setPlaces(results);
         })
         .catch(() => {
-          if (active) {
+          if (active && !abort.signal.aborted) {
             setPlaces([]);
             setSearchError(
               "स्थान खोज उपलब्ध नहीं है। दोबारा लिखकर कोशिश करें।",
@@ -1448,21 +1332,22 @@ function BirthForm({
           }
         })
         .finally(() => {
-          if (active) setSearching(false);
+          if (active && !abort.signal.aborted) setSearching(false);
         });
-    }, 200);
+    }, 100);
     return () => {
       active = false;
       window.clearTimeout(timer);
+      abort.abort();
     };
   }, [query, birth.place_id, selectedPlace]);
   useEffect(() => {
-    /** fn closes the birthplace suggestions after a click outside the search control. */
-    const fn = (e: MouseEvent) => {
+    /** fn closes birthplace suggestions on an outside mouse or touch press. */
+    const fn = (e: PointerEvent) => {
       if (!root.current?.contains(e.target as Node)) setOpen(false);
     };
-    document.addEventListener("mousedown", fn);
-    return () => document.removeEventListener("mousedown", fn);
+    document.addEventListener("pointerdown", fn);
+    return () => document.removeEventListener("pointerdown", fn);
   }, []);
   /** update changes one birth field and invalidates any result that belongs to the previous inputs. */
   const update = (
@@ -1545,26 +1430,10 @@ function BirthForm({
             step="60"
             value={clockMinutes(birth.time)}
             onChange={(e) => update("time", e.target.value)}
-            required={!birth.unknown_time}
-            disabled={birth.unknown_time}
+            required
           />
         </div>
       </div>
-      <label className="checkbox-label">
-        <input
-          type="checkbox"
-          checked={birth.unknown_time}
-          onChange={(e) => update("unknown_time", e.target.checked)}
-        />
-        {t("जन्म समय नहीं पता")}
-      </label>
-      {birth.unknown_time && (
-        <p className="field-note">
-          {t(
-            "सही समय के बिना लग्न, भाव और ग्रहों की निश्चित स्थिति नहीं दी जाएगी।",
-          )}
-        </p>
-      )}
       <div ref={root} className="place-field" onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
       }}>
@@ -1581,9 +1450,12 @@ function BirthForm({
             maxLength={100}
             autoComplete="off"
             placeholder={t("शहर या गाँव खोजें")}
-            value={query}
+            value={selectedPlace?.id === birth.place_id
+              ? language === "hi" ? selectedPlace.hindi + " · " + selectedPlace.name : selectedPlace.name
+              : query}
             onFocus={() => { if (!birth.place_id) setOpen(true); }}
             onChange={(e) => {
+              placeSearch.current?.abort();
               setQuery(e.target.value);
               setSelectedPlace(undefined);
               setPlaces([]);
@@ -1626,20 +1498,17 @@ function BirthForm({
                 >
                   <button
                     type="button"
+                    onMouseDown={keepLocationInputFocus}
                     onClick={() => {
+                      placeSearch.current?.abort();
                       setSelectedPlace(p);
                       update("place_id", p.id);
-                      setQuery(
-                        language === "hi" ? p.hindi + " · " + p.name : p.name,
-                      );
                       document.getElementById("birthplace")?.focus();
                       setOpen(false);
                     }}
                   >
                     <b>{language === "hi" ? p.hindi : p.name}</b>
-                    <small>
-                      {p.name} · {p.zone}
-                    </small>
+                    {language === "hi" && <small>{p.name}</small>}
                   </button>
                 </li>
               ))
@@ -1654,20 +1523,7 @@ function BirthForm({
         )}
       </div>
       <p className="field-note" id="place-help">
-        {t(
-          "पूरे भारत के शहर और गाँव खोजें। एक जैसे नामों के लिए ज़िला / राज्य जोड़ें। चुने हुए स्थान का समय-क्षेत्र अपने-आप लागू होगा।",
-        )}{" "}
-        <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">
-          GeoNames
-        </a>
-        {" · "}
-        <a
-          href="https://creativecommons.org/licenses/by/4.0/"
-          target="_blank"
-          rel="noreferrer"
-        >
-          CC BY 4.0
-        </a>
+        {t("खोज सूची से अपना जन्म स्थान चुनें।")}
       </p>
       {fold && (
         <>

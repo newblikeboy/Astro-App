@@ -27,3 +27,6 @@
 @media(max-width:600px){.guruji-conclusion{padding:20px 18px}.kundli-panel .guruji-conclusion h3{font-size:21px}.guruji-faladesh .guruji-conclusion-text{font-size:17px}.guruji-faladesh p{font-size:14px}.guruji-period-ranges{grid-template-columns:minmax(0,1fr);gap:16px}}
 
 .guruji-source-passage{border-bottom:1px solid var(--border,#e5d6c9);padding:1rem 0}.guruji-source-passage summary{cursor:pointer;font-weight:700;line-height:1.6}.guruji-source-text{white-space:pre-wrap;line-height:1.9;overflow-wrap:anywhere}.guruji-source-location{font-size:.8rem;opacity:.7;overflow-wrap:anywhere}
+.guruji-actor-reading{padding:18px 0;border-bottom:1px solid var(--line)}.guruji-actor-reading h4{margin:0;color:var(--maroon);font-size:18px}
+.guruji-qualified-reading .guruji-reading-source-heading{font-size:16px}
+.kundli-panel .guruji-source-group{border-bottom:1px solid var(--line);padding-bottom:10px;margin:28px 0 18px;font-size:20px;color:var(--maroon)}

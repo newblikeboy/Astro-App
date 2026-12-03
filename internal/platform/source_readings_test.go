@@ -117,11 +117,7 @@ func TestCurrentViewsExcludeLegacyProse(t *testing.T) {
 		if bytes.Contains(markup, []byte("FORBIDDEN-")) {
 			t.Fatal("legacy prose in PDF", language)
 		}
-		for _, entry := range view.SourceReadings {
-			if !strings.Contains(html.UnescapeString(string(markup)), entry.Text) {
-				t.Fatal("original passage was omitted or rewritten", entry.Title, language)
-			}
-		}
+		assertSelectedReadingPDFText(t, view, html.UnescapeString(string(markup)))
 	}
 	after, _ := json.Marshal(r)
 	if !bytes.Equal(before, after) {

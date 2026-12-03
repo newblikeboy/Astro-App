@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Check,
   Gem,
-  Menu,
   Package,
   Search,
   ShoppingBag,
@@ -21,7 +20,6 @@ import {
 import type { FormEvent, ReactNode } from "react";
 import { api, APIError, money } from "./api";
 import { t, useLanguage } from "./i18n";
-import LanguageSelector from "./LanguageSelector";
 import Brand from "./Brand";
 import SourceLinks from "./SourceLinks";
 import PaymentView from "./PaymentView";
@@ -29,7 +27,8 @@ import ShopOrders from "./ShopOrders";
 import GemstoneArt from "./GemstoneArt";
 import GemstoneDetail from "./GemstoneDetail";
 import AddToCartButton from "./AddToCartButton";
-import CartLink from "./CartLink";
+import SiteHeader from "./SiteHeader";
+import { logoutCustomer } from "./customer-session";
 import { useShopBag } from "./ShopBag";
 import { Button, ErrorBox } from "./UI";
 import { followRoute, loginPath, navigate, useAppLocation } from "./routing";
@@ -77,8 +76,7 @@ export default function ShopApp() {
     [resolved, setResolved] = useState(false);
   const [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
-    [busy, setBusy] = useState(false),
-    [menu, setMenu] = useState(false);
+    [busy, setBusy] = useState(false);
   const { bag, setBag } = useShopBag();
   const [search, setSearch] = useState(""),
     [kind, setKind] = useState("all"),
@@ -113,6 +111,13 @@ export default function ShopApp() {
       setResolved(true);
     }
   }
+  /** logout clears the shop's customer state only after server revocation succeeds. */
+  async function logout() {
+    if (!account) return;
+    await logoutCustomer(account.csrf);
+    setAccount(null);
+    navigate("/", true);
+  }
   /** load loads the catalogue and account data needed by the current shop route. */
   async function load() {
     setError("");
@@ -130,7 +135,6 @@ export default function ShopApp() {
     void load();
   }, []);
   useEffect(() => {
-    setMenu(false);
     setError("");
   }, [route.pathname]);
   const isBag = route.pathname === "/shop/bag",
@@ -289,38 +293,7 @@ export default function ShopApp() {
       <a className="skip" href="#shop-main">
         {t("Skip to collection")}
       </a>
-      <header className="shop-header">
-        <Link to="/" className="brand">
-          <Brand subtitle={t("Ratna collection")} />
-        </Link>
-        <nav
-          className={menu ? "is-open" : ""}
-          aria-label={t("Shop navigation")}
-        >
-          <Link to="/">{t("Home")}</Link>
-          <Link to="/shop">{t("The collection")}</Link>
-          <Link to="/shop/orders">{t("My stone orders")}</Link>
-        </nav>
-        <div className="shop-header-actions">
-          <LanguageSelector />
-          <Link
-            to={account ? "/account" : loginPath(route.pathname)}
-            className="icon-button"
-          >
-            <UserRound size={20} />
-            <span className="sr-only">{t("My account")}</span>
-          </Link>
-          <CartLink />
-          <button
-            className="icon-button shop-menu"
-            aria-expanded={menu}
-            aria-label={t("Shop navigation")}
-            onClick={() => setMenu(!menu)}
-          >
-            {menu ? <X /> : <Menu />}
-          </button>
-        </div>
-      </header>
+      <SiteHeader subtitle={t("Ratna collection")} signedIn={!!account} accountHref={account ? "/account" : loginPath(route.pathname)} onLogout={logout} accountControl={account ? undefined : <Link to={loginPath(route.pathname)} className="icon-button"><UserRound size={20}/><span className="sr-only">{t("My account")}</span></Link>}/>
       <main id="shop-main">
         {notice && (
           <div className="shop-notice" role="status">

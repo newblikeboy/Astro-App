@@ -23,6 +23,22 @@ The language selector is available in the header and dialogs. English is the def
 The public website, customer login and administration use separate pages and
 layouts. The public header links to customer login and does not expose admin navigation.
 
+Public pages share grouped Kundli, Panchang, Planets, Bhakti & Puja and Gemstones
+menus, plus Home. Videos remain in the landing-page content without a header menu item.
+Desktop menus support hover, click and keyboard;
+mobile opens a right sidebar with brand/account links, icons and expandable groups.
+The sidebar contains keyboard focus, blocks background interaction/scrolling and
+closes via its close button, backdrop or Escape. Nine daily and planetary tools
+have standalone pages with dedicated result layouts and reloadable URL filters.
+The homepage introduces them through a service directory. Existing `?tool=<id>`
+bookmarks redirect to the corresponding page. Tool pages use the main menu for
+navigation without duplicate related-tool cards, retaining the Bhagwa colours.
+Authentication and administrator layouts remain separate.
+Signed-in visitors keep the profile dropdown on desktop. On mobile, account
+actions are available under My account in the hamburger sidebar, without a
+separate profile icon in the header. The same actions and logout error/retry behavior are
+shared across public pages and the shop; signed-out visitors see Log in.
+
 | Route | Purpose |
 | --- | --- |
 | `/` | Public landing page and daily tools |
@@ -41,7 +57,7 @@ layouts. The public header links to customer login and does not expose admin nav
 | `/admin/login` | Separate administrator email/password login |
 | `/admin` | Protected administration console |
 
-The main-page Gemstones menu opens `/#gemstones`, an embedded collection of up
+Gemstones → Featured gemstones opens `/#gemstones`, an embedded collection of up
 to six stones from the public catalogue. Product links lead to their details;
 the full shop, cart and checkout remain available through the existing routes.
 
@@ -83,8 +99,19 @@ PDFs. The canonical compressed Hindi catalog is in
 their PDF filename and page range. The reader retains its original nine
 life-area tabs and unified reading layout: General, Personality, Education,
 Career, Finance, Relationships, Family, Wellbeing and Dasha. Original Hindi
-paragraphs from the matched PDFs are organized under these subjects without
-generating summaries or replacing the tabs with PDF names.
+introductions from the matched PDFs follow Lagna → Rashi → Nakshatra → Vaar → Tithi
+in General; their subject sections appear in the corresponding life-area tabs.
+Broad article titles are omitted. Dasha follows Bhavphal → Grahon ka Faladesh. Other categories use
+the user's supplied house/category chart internally.
+Empty houses use their own lord's actual natal house; occupied houses use their
+resident planets. The shared backend decision qualifies source sections using
+Guruji's Karak/Marak role, sign status, combustion and recorded capacity/context.
+It evaluates opposing influences and omits false strong/weak hypotheses and
+contradictory unconditional house outcomes. Browser and PDF share these exact
+decisions; source wording is preserved. Customer readings show selected prose
+and useful period labels/dates; technical summaries, reasons and house-routing
+guides remain internal. See the Darbhanga regression in the
+[qualified reading contract](references/guruji/README.md#qualified-decision-rules-and-the-darbhanga-regression).
 Numerology keeps birth-date and name arithmetic; only supplied Mulank and
 Bhagyank articles provide interpretation. Missing Bhagyank 3 has no fallback.
 Generated profiles, summaries, cross-factor narratives, translations and
@@ -158,28 +185,25 @@ Guide and mantra bodies load from the site's own JSON assets only when opened; r
 licences remain available. [Guide notes](docs/PUJA-VIDHI.md) describe the original
 editorial scope and maintenance commands. No video or sign-in is required.
 
-The landing page's native Panchang provides location/date selection, all five
-Panchang elements (weekday plus Tithi, Nakshatra, Yoga and Karana), precise end
-times, sunrise/sunset, Rahu Kaal, Yamaganda, Gulika, Abhijit, Choghadiya and
-Hora in English/Hindi. It uses our Swiss engine and the India place catalog,
-with no external Panchang API key. Its Bhagwa overview opens with four essential
-values and solar times; all intervals and extended details are available in two
-optional disclosures that mount on first expansion and retain later selections.
-The read-only endpoint is
-`GET /api/panchang?date=2026-10-18&place_id=delhi&sunrise=upper-limb`;
-`sunrise=hindu` selects the geometric Hindu convention. The same panel now
-includes **Planets** (positions, transits, combustion and retrograde) and **Eclipses** (previous
-and next solar/lunar events relative to now). Positions include nine traditional Grahas,
-Lahiri sign/degrees, Nakshatra/Pada, speed and retrograde status at a chosen
-local time. Transits include direct/retrograde sign entries and motion
-stations, with year/planet filters. Retrograde has a dedicated station-only view
-for Mars through Saturn. Combustion lists annual start/end boundaries, Sun-longitude
-separation and the applied limit, using the same declared rules as Kundli analysis;
-Sun and nodes are excluded. Both views have bilingual controls, empty/error/retry
-states and twenty-result paging. The compact eclipse view shows each kind's
-last/next date, global type and maximum time, with selected-city visibility
-and any differing local type. Adjacent years are searched automatically;
-annual lists, visibility filters and detailed contacts are not displayed.
+The public daily tools have separate pages for Panchang (`/panchang`), daily
+periods (`/daily-timings`), Choghadiya (`/choghadiya`) and Hora (`/hora`). The
+Panchang page shows native Tithi, Nakshatra, Yoga and Karana intervals, solar
+times and expandable extended details. Choghadiya and Hora separate day and
+night periods, with explicit dates for boundaries after midnight. City/date
+selections survive reload through the URL and use our Swiss engine and trusted
+India place catalogue without an external Panchang API key. The read-only daily
+endpoint remains `GET /api/panchang?date=2026-10-18&place_id=delhi&sunrise=upper-limb`.
+
+Planet positions (`/planet-positions`) show all nine traditional Grahas with
+Lahiri sign/degrees, Nakshatra/Pada, motion and precise speed for a chosen local
+date/time. Desktop uses a comparison table; mobile uses readable result cards.
+Annual transits (`/planet-transits`), combustion (`/planet-combustion`) and
+retrograde stations (`/planet-retrograde`) have year/planet filters and monthly
+event groups. Retrograde covers Mars through Saturn; combustion excludes the Sun
+and nodes. Eclipses (`/eclipses`) show the selected year's events with type and
+city-visibility filters, distinguishing global maximum/type from local visibility
+and any differing local type. Each page has loading, empty, error and retry
+states. Native instants and calculation rules remain unchanged.
 Partial, total, annular, hybrid and penumbral types are supported. Calculations are
 stateless, rate-limited and cached in bounded per-process caches. Sky endpoints
 are `/api/sky/positions?date=2026-10-18&time=12:00&place_id=delhi`,

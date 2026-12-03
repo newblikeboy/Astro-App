@@ -756,7 +756,7 @@ func (a *App) downloadPDF(w http.ResponseWriter, r *http.Request) {
 		fail(w, 404, e)
 		return
 	}
-	if selectedLanguage != "" || purchased.Snapshot == nil || len(purchased.Snapshot.SourceReadings) == 0 || (purchased.Snapshot.Details != nil && purchased.Snapshot.Details.MangalMethod != swisseph.MangalMethod) {
+	if selectedLanguage != "" || purchased.Snapshot == nil || purchased.Snapshot.SourceReadingVersion != sourceReadingVersion || len(purchased.Snapshot.SourceReadings) == 0 || (purchased.Snapshot.Details != nil && purchased.Snapshot.Details.MangalMethod != swisseph.MangalMethod) {
 		a.downloadRemedyPDF(w, r, purchased, sess.UserID, language)
 		return
 	}

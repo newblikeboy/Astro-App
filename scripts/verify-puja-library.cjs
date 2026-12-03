@@ -218,11 +218,13 @@ async function verifyLanguage(language) {
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${language}/header/${width}`);
       const menu = page.locator(".site-header .menu-toggle");
       if (await menu.isVisible()) await menu.click();
-      assert(await page.locator("#primary-navigation").getByRole("button", { name: language === "en" ? "Puja Vidhi" : "पूजा विधि", exact: true }).isVisible());
+      assert(await page.locator('[data-nav-group="bhakti"]>button').isVisible());
       if (await menu.isVisible()) await menu.click();
     }
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.locator("#primary-navigation").getByRole("button", { name: language === "en" ? "Puja Vidhi" : "पूजा विधि", exact: true }).click();
+    await page.locator('[data-nav-group="bhakti"]>button').focus();
+    await page.keyboard.press("ArrowDown");
+    await page.locator('#site-nav-bhakti a[href="/puja-vidhi"]').click();
     await page.locator(".puja-card").first().waitFor();
     assert.deepEqual(errors, []);
     const result = { language, passed: true, guides: guides.length, layouts: layouts.length, axeAudits: audits, deferredBody: true, allReaderTexts: true, categories: true, pagination: true, search: true, history: true, reload: true, fontSize: true, retry: true, staleResponse: true, signedInMenu: true, textOnly: true, errors };

@@ -7,6 +7,58 @@ import (
 	"testing"
 )
 
+// TestPlaceSearchPrefersNamedSettlements checks that a city query does not fill its suggestions with unrelated villages in that district.
+func TestPlaceSearchPrefersNamedSettlements(t *testing.T) {
+	for _, query := range []string{"Darbhanga", "दरभंगा", "Mumbai", "Kochi Kerala"} {
+		matches := searchPlaces(query)
+		if len(matches) == 0 || len(matches) >= 25 {
+			t.Fatalf("%s: expected a short relevant list, got %d", query, len(matches))
+		}
+		for _, p := range matches {
+			if strings.HasPrefix(p.Name, "Benipur,") || strings.HasPrefix(p.Name, "Padri,") || strings.HasPrefix(p.Name, "Aryakochi,") {
+				t.Fatalf("%s returned district/substring noise: %s", query, p.Name)
+			}
+		}
+	}
+	// A word inside a compound city name must remain discoverable alongside exact names.
+	foundDelhi := false
+	for _, place := range searchPlaces("Delhi") {
+		foundDelhi = foundDelhi || place.ID == "delhi"
+	}
+	if !foundDelhi {
+		t.Fatal("Delhi search lost the original New Delhi selection")
+	}
+	// These are distinct source settlements over 40 km apart despite identical labels.
+	places := searchPlaces("Adalpur Darbhanga")
+	if len(places) != 2 || places[0].Lat == places[1].Lat || places[0].Lon == places[1].Lon {
+		t.Fatalf("distinct settlements were lost: %+v", places)
+	}
+}
+
+// TestDistinctPlaceResults checks duplicate suggestions without sacrificing different coordinates or timezones.
+func TestDistinctPlaceResults(t *testing.T) {
+	first := Place{ID: "first", Name: "Sample, Bihar, India", Lat: 26, Lon: 85, Zone: "Asia/Kolkata"}
+	duplicate, other := first, first
+	duplicate.ID = "duplicate"
+	other.ID, other.Lat = "other", 26.1
+	got := distinctPlaceResults([]Place{first, duplicate, other})
+	if len(got) != 2 || got[0] != first || got[1] != other {
+		t.Fatalf("duplicate handling changed source locations: %+v", got)
+	}
+}
+
+// BenchmarkPlaceSearch measures representative indexed city searches without network or catalogue startup cost.
+func BenchmarkPlaceSearch(b *testing.B) {
+	for _, query := range []string{"Darbhanga", "Gorakhpur", "Mumbai", "Kochi Kerala"} {
+		b.Run(query, func(b *testing.B) {
+			b.ReportAllocs()
+			for i := 0; i < b.N; i++ {
+				searchPlaces(query)
+			}
+		})
+	}
+}
+
 // TestNationwidePlaceSearch checks nationwide birthplace lookup, aliases and regional qualifiers.
 func TestNationwidePlaceSearch(t *testing.T) {
 	for _, tc := range []struct{ query, name, region string }{

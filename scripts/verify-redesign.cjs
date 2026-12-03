@@ -25,7 +25,7 @@ const assert = require("node:assert/strict");
       r.request().method() === "GET" ? r.continue() : r.abort(),
     );
     await page.goto("http://localhost:5173");
-    await page.locator(".daily-limbs").waitFor();
+    await page.locator(".tool-directory-card").first().waitFor();
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: ".local/redesign-opening-desktop.png" });
     for (const [id, name] of [
@@ -116,20 +116,13 @@ const assert = require("node:assert/strict");
       await page.locator(".menu-toggle").getAttribute("aria-expanded"),
       "false",
     );
-    await page.locator(".hero-shortcuts button").nth(1).click();
-    await page.locator(".sky-positions tbody tr").first().waitFor();
-    assert.equal(
-      await page.locator(".daily-tabs [aria-selected=true]").innerText(),
-      "Planets",
-    );
-    await page.locator(".hero-shortcuts button").nth(2).click();
-    await page.locator(".sky-eclipses article").first().waitFor();
-    assert.equal(
-      await page.locator(".daily-tabs [aria-selected=true]").innerText(),
-      "Eclipses",
-    );
-    await page.locator(".hero-shortcuts button").first().click();
-    await page.locator(".daily-limbs").waitFor();
+    for (const [index,path,selector] of [[1,"/planet-positions",".tool-planet-table tbody tr"],[2,"/eclipses",".tool-eclipse-card"],[0,"/panchang",".tool-limb-card"]]) {
+      await page.locator(".hero-shortcuts button").nth(index).click();
+      await page.waitForURL(url=>url.pathname===path);
+      await page.locator(selector).first().waitFor();
+      await page.goBack();
+      await page.locator(".tool-directory-card").first().waitFor();
+    }
     const rail = page.locator(".videos-grid");
     await rail.evaluate((el) => {
       el.scrollLeft = 0;

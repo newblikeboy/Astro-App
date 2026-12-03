@@ -3,11 +3,12 @@ package platform
 import (
 	"astroapp/backend/internal/gurujitext"
 	"astroapp/backend/internal/swisseph"
+	"sort"
 	"strconv"
 )
 
-// sourceReadings selects complete original Hindi passages using recorded chart factors.
-// Conditional house passages retain both branches; no strength score chooses a prediction.
+// sourceReadings supplies an unchanged source reference pool matched to recorded chart factors.
+// Display decisions belong to interpretedSourceReadings; the pool itself retains both branches for provenance.
 func sourceReadings(r *Report) []gurujitext.Reference {
 	out := []gurujitext.Reference{}
 	if r == nil || r.Birth.Unknown || r.Chart == nil {
@@ -67,6 +68,9 @@ func sourceReadings(r *Report) []gurujitext.Reference {
 			}
 		}
 	}
+	// Keep the five birth-factor readings first, followed by house readings, planet readings and remedies.
+	order := map[string]int{"लग्न": 0, "राशिफल": 1, "नक्षत्र": 2, "वारफल": 3, "तिथिफल": 4, "भावफल": 5, "ग्रहों का फला देश": 6, "उपाय": 7}
+	sort.SliceStable(out, func(i, j int) bool { return order[out[i].Category] < order[out[j].Category] })
 	return out
 }
 
@@ -80,6 +84,8 @@ func sourceOnlyReport(r *Report) *Report {
 	out.GurujiFaladesh = nil
 	out.Rules = []Rule{}
 	out.SourceReadings = sourceReadings(r)
+	out.SourceReadingVersion = sourceReadingVersion
+	out.SourceHouseRoutes = sourceHouseRoutes(r)
 	if r.Chart != nil && !r.Birth.Unknown {
 		out.Checks = placementChecks(*r.Chart)
 	}
@@ -92,6 +98,20 @@ func sourceOnlyReport(r *Report) *Report {
 	if r.Details != nil {
 		details := *r.Details
 		details.RajyogReading = nil
+		// Refresh node sign labels in a presentation copy; saved analysis and other calculations remain intact.
+		if r.Chart != nil && len(details.Analysis.Conditions) > 0 {
+			details.Analysis.Conditions = append([]swisseph.PlanetCondition(nil), details.Analysis.Conditions...)
+			for i, condition := range details.Analysis.Conditions {
+				if condition.Name != "Rahu" && condition.Name != "Ketu" {
+					continue
+				}
+				for _, planet := range r.Chart.Planets {
+					if planet.Name == condition.Name {
+						details.Analysis.Conditions[i].Dignity = swisseph.NaturalSignRelationship(planet.Name, planet.RashiNumber)
+					}
+				}
+			}
+		}
 		if r.Chart != nil {
 			if mangal, err := swisseph.CalculateMangal(*r.Chart); err == nil {
 				details.Mangal, details.MangalMethod = mangal, swisseph.MangalMethod
@@ -99,5 +119,6 @@ func sourceOnlyReport(r *Report) *Report {
 		}
 		out.Details = &details
 	}
+	out.SourceInterpretation = interpretedSourceReadings(&out)
 	return &out
 }

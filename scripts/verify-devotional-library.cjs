@@ -53,7 +53,8 @@ async function verifyDevotionalLibrary() {
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(base);
     await page.locator(".site-header").waitFor();
-    await page.getByRole("button", { name: "Devotional library", exact: true }).click();
+    await page.locator('[data-nav-group="bhakti"]>button').click();
+    await page.locator('#site-nav-bhakti a[href="/bhakti"]').click();
     await page.locator(".devotional-card").first().waitFor();
     assert.equal(new URL(page.url()).pathname, "/bhakti");
     assert.equal(await page.locator(".devotional-card").count(), 12);

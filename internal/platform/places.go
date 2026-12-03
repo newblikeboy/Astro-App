@@ -28,6 +28,7 @@ type indexedPlace struct {
 type placeCatalog struct {
 	entries []indexedPlace
 	byID    map[string]int
+	prefix  map[string][]uint32
 }
 
 var catalog = loadPlaceCatalog()
@@ -112,7 +113,41 @@ func loadPlaceCatalog() placeCatalog {
 		}
 		add(Place{"geonames-" + row[0], name, hindi, lat, lon, "Asia/Kolkata"}, row[8], row[4]+" "+row[3]+" India")
 	}
+	c.prefix = buildPlacePrefixIndex(c.entries)
 	return c
+}
+
+// placePrefix returns the first two normalized runes without splitting an Indian-script character's UTF-8 bytes.
+func placePrefix(name string) string {
+	count := 0
+	for i := range name {
+		if count == 2 {
+			return name[:i]
+		}
+		count++
+	}
+	if count == 2 {
+		return name
+	}
+	return ""
+}
+
+// buildPlacePrefixIndex narrows name/alias searches while retaining catalogue population order and every trusted ID.
+func buildPlacePrefixIndex(entries []indexedPlace) map[string][]uint32 {
+	index := make(map[string][]uint32)
+	for i, entry := range entries {
+		seen := make(map[string]bool)
+		for _, name := range strings.Split(entry.names, "|") {
+			for _, word := range strings.Fields(name) {
+				key := placePrefix(word)
+				if key != "" && !seen[key] {
+					index[key] = append(index[key], uint32(i))
+					seen[key] = true
+				}
+			}
+		}
+	}
+	return index
 }
 
 // findPlace resolves a trusted birthplace ID to the same coordinates and timezone used for calculations.
@@ -124,8 +159,44 @@ func findPlace(id string) (Place, bool) {
 	return catalog.entries[i].place, true
 }
 
-// Search is bounded; the full gazetteer never travels to the browser. Source
-// population order breaks ties, with exact names ahead of partial matches.
+// placeSearchRank requires all qualifiers and ranks exact names before prefixes, substrings and region-only matches.
+func placeSearchRank(entry indexedPlace, query string, terms []string) int {
+	for _, term := range terms {
+		if !strings.Contains(entry.search, term) {
+			return -1
+		}
+	}
+	if strings.Contains(entry.names, "|"+query+"|") {
+		return 0
+	}
+	if strings.Contains(entry.names, "|"+terms[0]) {
+		return 1
+	}
+	if strings.Contains(entry.names, terms[0]) {
+		return 2
+	}
+	return 3
+}
+
+// distinctPlaceResults suppresses identical display/coordinate records without merging different settlements or altering ID lookup.
+func distinctPlaceResults(places []Place) []Place {
+	type locationKey struct {
+		name, zone string
+		lat, lon   float64
+	}
+	seen := make(map[locationKey]bool)
+	result := make([]Place, 0, len(places))
+	for _, place := range places {
+		key := locationKey{normalizePlace(place.Name), place.Zone, place.Lat, place.Lon}
+		if !seen[key] {
+			seen[key] = true
+			result = append(result, place)
+		}
+	}
+	return result
+}
+
+// searchPlaces returns at most 25 name matches before region-only suggestions; indexes avoid a full scan for ordinary city queries.
 func searchPlaces(query string) []Place {
 	q := normalizePlace(query)
 	if q == "" {
@@ -133,37 +204,40 @@ func searchPlaces(query string) []Place {
 	}
 	terms := strings.Fields(q)
 	var ranked [4][]Place
-	for _, entry := range catalog.entries {
-		matches := true
-		for _, term := range terms {
-			if !strings.Contains(entry.search, term) {
-				matches = false
-				break
+	if prefix := placePrefix(terms[0]); prefix != "" {
+		for _, i := range catalog.prefix[prefix] {
+			entry := catalog.entries[i]
+			score := placeSearchRank(entry, q, terms)
+			if score >= 0 && score < 3 && len(ranked[score]) < 25 {
+				ranked[score] = append(ranked[score], entry.place)
 			}
 		}
-		if !matches {
-			continue
+		result := []Place{}
+		for _, group := range ranked[:3] {
+			for _, place := range group {
+				if len(result) < 25 {
+					result = append(result, place)
+				}
+			}
 		}
-		score := 3
-		if strings.Contains(entry.names, "|"+q+"|") {
-			score = 0
-		} else if strings.Contains(entry.names, "|"+terms[0]) {
-			score = 1
-		} else if strings.Contains(entry.names, terms[0]) {
-			score = 2
+		if len(result) > 0 {
+			return distinctPlaceResults(result)
+		}
+	}
+	// Preserve substring and district-only discovery when no place name starts with the query.
+	for _, entry := range catalog.entries {
+		score := placeSearchRank(entry, q, terms)
+		if score < 0 {
+			continue
 		}
 		if len(ranked[score]) < 25 {
 			ranked[score] = append(ranked[score], entry.place)
 		}
 	}
-	result := []Place{}
 	for _, group := range ranked {
-		for _, p := range group {
-			if len(result) == 25 {
-				return result
-			}
-			result = append(result, p)
+		if len(group) > 0 {
+			return distinctPlaceResults(group)
 		}
 	}
-	return result
+	return []Place{}
 }

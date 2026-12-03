@@ -785,6 +785,10 @@
 .lagna-graha-roles dd { margin: 0; line-height: 1.7; overflow-wrap: anywhere; }
 .graha-table-source { margin: -4px 0 16px; font-size: 12px; line-height: 1.7; color: #795d48; }
 .graha-sign-status { display: inline-block; font-size: 11px; line-height: 1.6; color: #795d48; }
+.graha-sign-status[data-status="own"] { color: #355b2b; }
+.graha-sign-status[data-status="friend"] { color: #355b2b; }
+.graha-sign-status[data-status="enemy"] { color: #973a23; }
+.graha-sign-relationship { max-width: 220px; white-space: normal; }
 .graha-sign-status[data-status="exalted"] { color: #355b2b; background: #eff6e9; border: 1px solid #d1e2c7; border-radius: 6px; padding: 3px 8px; }
 .graha-sign-status[data-status="debilitated"] { color: #973a23; background: #fff0e8; border: 1px solid #efd3c5; border-radius: 6px; padding: 3px 8px; }
 @media (max-width: 650px) {

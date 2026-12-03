@@ -17,6 +17,7 @@ export type Place = {
   zone: string;
 };
 export type Position = {
+  nakshatra_number?: number;
   longitude: number;
   rashi_number: number;
   rashi: string;
@@ -53,6 +54,9 @@ export type Rule = {
   demo: boolean;
 };
 export type Report = {
+  source_interpretation?: SourceInterpretation;
+  source_reading_version?: string;
+  source_house_routes?: SourceHouseRoute[];
   source_readings?: SourcePassage[];
   guruji_faladesh?: GurujiFaladeshSnapshot;
   numerology?: Numerology;
@@ -314,3 +318,11 @@ export type AdminData = {
 };
 
 export type SourcePassage = { title: string; source: number; pages: [number, number]; text: string; category: string; key: string; file: string; sha256: string; house?: number; kind?: string; condition?: string };
+export type SourceHouseRoute = { house: number; sign: number; lord: string; lord_house: number; occupants: string[]; planets: string[]; reading_house: number };
+export type ReadingWording = {hi:string;en:string};
+export type SourceReadingPart = {start:number;end:number;kind:string;tone:string;text:string};
+export type SourceReadingExcerpt = {reference:number;parts:SourceReadingPart[]};
+// Assessment, reasons, house routes and conclusion are internal decision metadata, not customer prose.
+export type SourceReadingFinding = {planet:string;house:number;related_houses:number[];owned_houses:number[];role:string;sign_status:string;relationship:string;assessment:string;reasons:ReadingWording[];excerpts:SourceReadingExcerpt[];period_level?:string};
+export type SourceReadingTopic = {category:string;assessment:string;conclusion:ReadingWording;findings:SourceReadingFinding[];house_readings:SourceReadingExcerpt[];birth_readings:SourceReadingExcerpt[];period_valid?:boolean};
+export type SourceInterpretation = {version:string;topics:SourceReadingTopic[];general_readings:SourceReadingExcerpt[]};

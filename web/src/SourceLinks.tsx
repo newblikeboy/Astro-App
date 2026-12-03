@@ -16,7 +16,6 @@ export default function SourceLinks() {
       <a href={`${repository}/blob/${revision}/THIRD-PARTY-NOTICES.md`}>
         {t("तृतीय-पक्ष सूचनाएँ")}
       </a>
-      <span className="source-warranty">{t("सॉफ़्टवेयर बिना वारंटी के उपलब्ध है।")}</span>
     </span>
   );
 }

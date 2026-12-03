@@ -36,6 +36,7 @@ import { placementConclusion } from "./yoga-conclusions";
 import NumerologyPanel from "./NumerologyPanel";
 import GurujiFaladesh from "./GurujiFaladesh";
 import { readingTopics } from "./source-topics";
+import { nakshatraLord } from "./planet-labels";
 
 /** planetName returns the localized name for a report graha. */
 const planetName = (name: string) => t(hindiPlanets[name] || name);
@@ -111,7 +112,7 @@ export default function KundliReport({
   const [readingRefreshing, setReadingRefreshing] = useState(false);
   const [readingError, setReadingError] = useState("");
   const refreshedReadings = useRef(new Set<string>());
-  const version = report.source_readings?.length;
+  const version = report.source_reading_version === "guruji-qualified-reading-2026-12-03-v5" && report.source_interpretation?.version === report.source_reading_version && report.source_readings?.length;
   const staleGuest = !report.user_id && !version && !!onRefreshReading;
   const staleYogaGuest = !report.user_id && !!onRefreshReading && report.details?.qualifications?.method === "m4y-phaladeepika7-neechabhanga-strength-v1";
   // Refresh only this superseded unsaved guest reading. Saved reports and historical PDF snapshots remain immutable.
@@ -162,12 +163,13 @@ export default function KundliReport({
           }
         : chart;
 
-  /** natalTable renders calculated natal placements and the handwritten board's sign-based exaltation/debilitation labels. */
+  /** natalTable shows natal placements, star rulers, board dignity and directional natural sign relationships. */
   function natalTable() {
     return (
       <section className="planet-panel">
         <h2>{t("आपकी ग्रह-सारणी")}</h2>
         <p className="graha-table-source">{t("उच्च/नीच स्थिति गुरु जी की हस्तलिखित सूची के अनुसार है।")}</p>
+        <p className="graha-table-source">{t("मित्र/शत्रु स्थिति ग्रह और राशि स्वामी की नैसर्गिक मैत्री के अनुसार है।")}</p>
 
         <div
           className="table-scroll"
@@ -177,14 +179,14 @@ export default function KundliReport({
         >
           <table className="natal-table natal-table-with-status">
             <caption className="sr-only">
-              {t("ग्रह, राशि, अंश, नक्षत्र, पद, उच्च/नीच स्थिति और भाव")}
+              {t("ग्रह, राशि, अंश, नक्षत्र, पद, नक्षत्र स्वामी, राशि स्थिति और भाव")}
             </caption>
             <thead>
               <tr>
                 <th scope="col">{t("ग्रह")}</th>
                 <th scope="col">{t("राशि / अंश")}</th>
                 <th scope="col">{t("नक्षत्र / पद")}</th>
-                <th scope="col">{t("उच्च / नीच")}</th>
+                <th scope="col">{t("राशि स्थिति")}</th>
                 <th scope="col">{t("भाव")}</th>
               </tr>
             </thead>
@@ -215,8 +217,9 @@ export default function KundliReport({
                       {t("पद ")}
                       {p.pada}
                     </small>
+                    <small data-nakshatra-lord={nakshatraLord(p)}>{t("स्वामी")}: {planetName(nakshatraLord(p)) || "—"}</small>
                   </td>
-                  <td data-label={t("उच्च / नीच")}>
+                  <td data-label={t("राशि स्थिति")}>
                     <GurujiGrahaStatus planet={p.name} sign={p.rashi_number} />
                   </td>
                   <td data-label={t("भाव")}>
@@ -259,6 +262,7 @@ export default function KundliReport({
               {moon.pada}
             </small>
           )}
+          {moon && <small data-nakshatra-lord={nakshatraLord(moon)}>{t("स्वामी")}: {planetName(nakshatraLord(moon)) || "—"}</small>}
         </dd>
       </div>
       <div>

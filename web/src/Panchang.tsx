@@ -24,6 +24,8 @@ import PanchangOverview from "./PanchangOverview";
 import type { PanchangDetailsData } from "./panchang-types";
 import { t, useLanguage } from "./i18n";
 import type { Place } from "./types";
+import { keepLocationInputFocus } from "./location-interaction";
+import type { DailyToolSelection } from "./daily-tool-navigation";
 import "./panchang.css";
 import "./panchang-refresh.css";
 import {
@@ -103,7 +105,7 @@ const tabs = [
 export default function Panchang({
   selection,
 }: {
-  selection?: { index: number; id: number };
+  selection?: DailyToolSelection;
 }) {
   const { language } = useLanguage();
   const [placeID, setPlaceID] = useState(savedPlace);
@@ -437,7 +439,7 @@ export default function Panchang({
                 key={p.id}
                 role="option"
                 aria-selected={i === active}
-                onMouseDown={(e) => e.preventDefault()}
+                onMouseDown={keepLocationInputFocus}
                 onClick={() => selectPlace(p)}
               >
                 {placeName(p)}
@@ -685,6 +687,8 @@ export default function Panchang({
                 >
                   <SkyTools
                     mode={tab === 4 ? "planets" : "eclipses"}
+                    requestedView={selection?.planetView}
+                    requestID={selection?.id}
                     date={date}
                     placeID={placeID}
                     place={place}

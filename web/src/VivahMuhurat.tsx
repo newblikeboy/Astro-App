@@ -7,6 +7,8 @@ import { MIN_CALCULATION_DATE, MAX_CALCULATION_DATE, indiaTimeZoneLabel } from "
 import { minuteTimestamp } from "./time-display";
 import TimeRange from "./TimeRange";
 import type { Place } from "./types";
+import { keepLocationInputFocus } from "./location-interaction";
+import { searchPlaceSuggestions } from "./place-search";
 import "./vivah.css";
 
 type VivahWindow = { start: string; end: string; tithi: string; nakshatra: string; yoga: string; karana: string; lagna: string };
@@ -44,19 +46,21 @@ function VivahPlace({ place, onSelect }: { place: Place | null; onSelect: (place
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const search = useRef<AbortController | null>(null);
   useEffect(() => {
     if (!open) return;
     const abort = new AbortController();
+    search.current = abort;
     setBusy(true);
     setFailed(false);
     setPlaces([]);
     setActive(-1);
     const timer = setTimeout(() => {
-      vivahJSON<Place[]>(`/places?q=${encodeURIComponent(query)}`, abort.signal)
+      searchPlaceSuggestions(query, abort.signal)
         .then((values) => { if (!abort.signal.aborted) setPlaces(values.filter((p) => p.zone === "Asia/Kolkata")); })
         .catch(() => { if (!abort.signal.aborted) setFailed(true); })
         .finally(() => { if (!abort.signal.aborted) setBusy(false); });
-    }, 250);
+    }, 100);
     return () => { clearTimeout(timer); abort.abort(); };
   }, [open, query]);
   useEffect(() => {
@@ -66,6 +70,7 @@ function VivahPlace({ place, onSelect }: { place: Place | null; onSelect: (place
   const label = (value: Place) => language === "hi" && value.hindi ? value.hindi : value.name;
   /** select applies a trusted suggestion and restores focus without reopening search. */
   function select(value: Place) {
+    search.current?.abort();
     onSelect(value);
     setOpen(false);
     setActive(-1);
@@ -77,8 +82,8 @@ function VivahPlace({ place, onSelect }: { place: Place | null; onSelect: (place
       aria-autocomplete="list" aria-expanded={open} aria-controls={open ? "vivah-places" : undefined}
       aria-activedescendant={open && active >= 0 ? `vivah-place-${active}` : undefined}
       value={open ? query : place ? label(place) : ""} placeholder={t("Search for a city")}
-      onFocus={() => { setQuery(""); setOpen(true); }}
-      onChange={(event) => { setQuery(event.target.value); setOpen(true); }}
+      onFocus={() => { search.current?.abort(); setQuery(""); setPlaces([]); setActive(-1); setOpen(true); }}
+      onChange={(event) => { search.current?.abort(); setQuery(event.target.value); setPlaces([]); setActive(-1); setBusy(true); setOpen(true); }}
       onKeyDown={(event) => {
         if (event.key === "Escape") { setOpen(false); setActive(-1); }
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -90,7 +95,7 @@ function VivahPlace({ place, onSelect }: { place: Place | null; onSelect: (place
     {open && <div className="vivah-suggestions">
       <ul id="vivah-places" role="listbox" aria-label={t("Location suggestions")}>
         {places.map((value, index) => <li id={`vivah-place-${index}`} key={value.id} role="option" aria-selected={active === index}
-          onMouseDown={(event) => event.preventDefault()} onClick={() => select(value)}>{label(value)}</li>)}
+          onMouseDown={keepLocationInputFocus} onClick={() => select(value)}>{label(value)}</li>)}
       </ul>
       <p role="status">{t(busy ? "Searching locations…" : failed ? "Location search unavailable. Try again." : places.length ? "Use arrow keys and Enter to choose." : "No locations found. Try a nearby town.")}</p>
     </div>}
@@ -161,7 +166,7 @@ export default function VivahMuhurat() {
   const placeName = place ? (language === "hi" && place.hindi ? place.hindi : place.name) : t("Choose a location");
   return <div className="vivah-page">
     <a className="skip" href="#main">{t("Skip to main content")}</a>
-    <PortalHeader />
+    <PortalHeader navigation />
     <main id="main" className="vivah-main">
       <header className="vivah-hero">
         <div>

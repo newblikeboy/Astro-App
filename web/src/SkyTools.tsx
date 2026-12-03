@@ -6,6 +6,7 @@ import EclipseSummary from "./EclipseSummary";
 import ZodiacMark from "./ZodiacMark";
 import { t, useLanguage } from "./i18n";
 import type { Place } from "./types";
+import type { PlanetToolView } from "./daily-tool-navigation";
 import "./sky.css";
 import {
   MIN_CALCULATION_YEAR,
@@ -89,6 +90,8 @@ function currentDate() {
 
 type SkyToolsProps = {
   mode: "planets" | "eclipses";
+  requestedView?: PlanetToolView;
+  requestID?: number;
   date: string;
   placeID: string;
   place: Place | null;
@@ -100,6 +103,8 @@ type SkyToolsProps = {
 /** SkyTools renders native positions, transits, combustion boundaries and retrograde stations with relevant controls. */
 export default function SkyTools({
   mode,
+  requestedView,
+  requestID,
   date,
   placeID,
   place,
@@ -108,7 +113,8 @@ export default function SkyTools({
   dateControls,
 }: SkyToolsProps) {
   const { language } = useLanguage();
-  const [planetView, setPlanetView] = useState("positions");
+  const [planetView, setPlanetView] = useState<PlanetToolView>(requestedView || "positions");
+  useEffect(() => { if (requestedView) setPlanetView(requestedView); }, [requestedView, requestID]);
   const [clock, setClock] = useState(currentClock);
   const [year, setYear] = useState(Number(date.slice(0, 4)));
   const [planet, setPlanet] = useState("Sun");
@@ -194,10 +200,10 @@ export default function SkyTools({
   return (
     <div className="sky-tools">
       <div className="sky-switch" role="group" aria-label={t("Planet tools")}>
-        {[
+        {([
           ["positions", "Planet positions"], ["transits", "Planet transits"],
           ["combustion", "Planet combustion"], ["retrograde", "Planet retrograde"],
-        ].map(([view, label]) => (
+        ] as const).map(([view, label]) => (
           <button key={view} type="button" aria-pressed={planetView === view} onClick={() => setPlanetView(view)}>
             {t(label)}
           </button>

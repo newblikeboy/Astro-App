@@ -19,9 +19,6 @@
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
-.source-warranty {
-  flex-basis: 100%;
-}
 .portal-footer .source-links {
   display: flex;
   margin-top: 8px;

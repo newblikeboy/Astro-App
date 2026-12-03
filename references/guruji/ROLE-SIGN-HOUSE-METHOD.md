@@ -1,9 +1,10 @@
 # Board role, sign condition and D1 house
 
-Historical implementation note: the synthesis described below was retired by
-the PDF-only cleanup. The user's later handwritten-table request restores only
-the twelve Hindi role lists and their chart display. No role/sign narratives,
-scores or synthesis engine described here are active.
+Historical implementation note: the old synthesis described below was retired
+by the PDF-only cleanup. On 3 December the user explicitly requested applying
+the role/condition rules to the reading. The current bounded selector and its
+Darbhanga regression are documented in [the current contract](README.md#qualified-decision-rules-and-the-darbhanga-regression).
+The older authored synthesis and its scores/narratives remain retired.
 
 Classification version: `m4y-board-role-sign-v1`; synthesis version:
 `m4y-cross-factor-faladesh-v4` (role/sign rules retained from v3).

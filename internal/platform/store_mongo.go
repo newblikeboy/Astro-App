@@ -50,7 +50,9 @@ func OpenStore(ctx context.Context, uri, path string, database ...string) (*Stor
 			return nil, fmt.Errorf("MongoDB connection configuration is invalid (URI redacted)")
 		}
 		s.client = c
-		startup, cancel := context.WithTimeout(ctx, 20*time.Second)
+		// Existing report snapshots can take over 20 seconds to load on a slow Atlas connection.
+		// Keep the short server-selection limit above, but allow startup validation to finish.
+		startup, cancel := context.WithTimeout(ctx, 90*time.Second)
 		defer cancel()
 		if e = c.Ping(startup, nil); e != nil {
 			c.Disconnect(context.Background())

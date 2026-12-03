@@ -75,24 +75,27 @@ type Rule struct {
 	Demo       bool       `json:"demo"`
 }
 type Report struct {
-	SourceReadings []gurujitext.Reference `json:"source_readings,omitempty"`
-	GurujiFaladesh *GurujiFaladesh        `json:"guruji_faladesh,omitempty"`
-	Numerology     *numerology.Reading    `json:"numerology,omitempty"`
-	ID             string                 `json:"id"`
-	UserID         string                 `json:"user_id"`
-	Birth          Birth                  `json:"birth"`
-	Place          Place                  `json:"place"`
-	Chart          *swisseph.Kundali      `json:"chart"`
-	Details        *KundliExpansion       `json:"details,omitempty"`
-	Navamsa        *swisseph.Navamsa      `json:"navamsa,omitempty"`
-	Dasha          *swisseph.Vimshottari  `json:"dasha,omitempty"`
-	Checks         []PlacementCheck       `json:"checks,omitempty"`
-	Transits       *TransitSnapshot       `json:"transits,omitempty"`
-	Rules          []Rule                 `json:"rules"`
-	Limitations    []string               `json:"limitations"`
-	Created        time.Time              `json:"created"`
-	Engine         string                 `json:"engine"`
-	Demo           bool                   `json:"demo"`
+	SourceInterpretation *SourceInterpretation  `json:"source_interpretation,omitempty"`
+	SourceReadingVersion string                 `json:"source_reading_version,omitempty"`
+	SourceHouseRoutes    []SourceHouseRoute     `json:"source_house_routes,omitempty"`
+	SourceReadings       []gurujitext.Reference `json:"source_readings,omitempty"`
+	GurujiFaladesh       *GurujiFaladesh        `json:"guruji_faladesh,omitempty"`
+	Numerology           *numerology.Reading    `json:"numerology,omitempty"`
+	ID                   string                 `json:"id"`
+	UserID               string                 `json:"user_id"`
+	Birth                Birth                  `json:"birth"`
+	Place                Place                  `json:"place"`
+	Chart                *swisseph.Kundali      `json:"chart"`
+	Details              *KundliExpansion       `json:"details,omitempty"`
+	Navamsa              *swisseph.Navamsa      `json:"navamsa,omitempty"`
+	Dasha                *swisseph.Vimshottari  `json:"dasha,omitempty"`
+	Checks               []PlacementCheck       `json:"checks,omitempty"`
+	Transits             *TransitSnapshot       `json:"transits,omitempty"`
+	Rules                []Rule                 `json:"rules"`
+	Limitations          []string               `json:"limitations"`
+	Created              time.Time              `json:"created"`
+	Engine               string                 `json:"engine"`
+	Demo                 bool                   `json:"demo"`
 }
 type Order struct {
 	Complimentary bool `json:"complimentary,omitempty"`

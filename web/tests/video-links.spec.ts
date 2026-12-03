@@ -7,11 +7,10 @@ import type { VideoLink } from "../src/video-links";
 import type { Report, Rule } from "../src/types";
 
 /** enterBirth fills the real public birth form and chooses a trusted location from server search. */
-async function enterBirth(page: Page, unknown = false) {
+async function enterBirth(page: Page) {
   await page.locator("#name").fill("Video visitor");
   await page.locator("#birth-date").fill("1995-08-15");
-  if (unknown) await page.locator(".birth-form input[type=checkbox]").check();
-  else await page.locator("#birth-time").fill("10:30");
+  await page.locator("#birth-time").fill("10:30");
   await page.locator("#birthplace").fill("Varanasi");
   await page.getByRole("button", { name: /Varanasi, Uttar Pradesh/ }).first().click();
   await page.locator(".birth-form button[type=submit]").click();
@@ -128,7 +127,7 @@ test("published topic links exclude legacy authored readings and preserve full K
   await expect(page.locator(".birth-form,.video-reading")).toHaveCount(0);
 });
 
-test("zodiac mismatch and unknown-time visitors receive no invented topic reading", async ({ page, context }) => {
+test("zodiac mismatch receives no topic reading and editing requires a birth time", async ({ page, context }) => {
   await context.addInitScript(() => { localStorage.setItem("m4y-language", "en"); localStorage.setItem("m4y-analytics", "no"); });
   const auth = await (await context.request.post("/api/admin/login", { data: { email: "local-admin@example.test", password: "local-admin-change-me" } })).json();
   const suffix = String(Date.now());
@@ -141,9 +140,10 @@ test("zodiac mismatch and unknown-time visitors receive no invented topic readin
   await expect(page.getByRole("status")).toContainText("sign-specific reading is not applied");
   await expect(page.locator(".video-approved-reading")).toHaveCount(0);
   await page.getByRole("button", { name: "Edit birth details", exact: true }).click();
-  await page.locator(".birth-form input[type=checkbox]").check();
+  await expect(page.locator(".birth-form input[type=checkbox]")).toHaveCount(0);
+  await page.locator("#birth-time").fill("");
   await page.locator(".birth-form button[type=submit]").click();
-  await expect(page.getByRole("heading", { name: "An accurate birth time is needed", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Buy personal remedies PDF", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Talk with Guruji", exact: true })).toBeVisible();
+  await expect(page.locator(".birth-form")).toBeVisible();
+  expect(await page.locator("#birth-time").evaluate(node => (node as HTMLInputElement).validity.valueMissing)).toBe(true);
+  await expect(page.locator(".video-reading")).toHaveCount(0);
 });

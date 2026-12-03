@@ -139,24 +139,26 @@ test("guest Kundli, email/password, private save, paid demo PDF and independent 
     timeout: 20000,
   });
 });
-test("unknown birth time never renders fabricated chart", async ({ page }) => {
+test("new Kundli requires a birth time and clears a legacy unknown-time draft", async ({ page }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem("m4y-birth", JSON.stringify({ name: "सीमा मिश्रा", date: "1990-01-01", time: "12:00", place_id: "delhi", unknown_time: true }));
+    localStorage.setItem("m4y-analytics", "no");
+  });
+  let calculations = 0;
+  await page.route("**/api/kundli", route => { calculations++; return route.abort(); });
   await page.goto("/");
-  await page.getByRole("button", { name: "केवल आवश्यक" }).click();
-  await page.locator("#name").fill("सीमा मिश्रा");
-  await page.locator("#birth-date").fill("1990-01-01");
-  await page.getByLabel("जन्म समय नहीं पता", { exact: true }).check();
-  await page.locator("#birthplace").fill("Delhi");
-  await page.getByRole("button", { name: /नई दिल्ली, भारत/ }).click();
-  await page
-    .getByRole("button", { name: "मेरी निःशुल्क कुंडली बनाएँ" })
-    .click();
-  await expect(
-    page.getByRole("heading", { name: "सही जन्म समय के बिना गणना सीमित है।" }),
-  ).toBeVisible();
-  await expect(page.locator(".report-chart")).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "उपाय PDF", exact: true }),
-  ).toBeDisabled();
+  const time = page.locator("#birth-time");
+  await expect(time).toBeEnabled();
+  await expect(time).toHaveValue("");
+  await expect(time).toHaveAttribute("required", "");
+  await expect(page.locator(".birth-form input[type=checkbox]")).toHaveCount(0);
+  await page.locator(".birth-form button[type=submit]").click();
+  expect(await time.evaluate(node => (node as HTMLInputElement).validity.valueMissing)).toBe(true);
+  expect(calculations).toBe(0);
+  await expect(page.locator(".birth-form")).toBeVisible();
+  await time.fill("10:30");
+  expect(await time.inputValue()).toBe("10:30");
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem("m4y-birth") || "{}").unknown_time)).toBe(false);
 });
 test("admin settings, rule editing and accounting load behind separate authentication", async ({
   page,

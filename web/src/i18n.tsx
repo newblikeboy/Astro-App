@@ -21,6 +21,8 @@ import puja from "./locales/puja-en.json";
 import vivah from "./locales/vivah-en.json";
 import video from "./locales/video-en.json";
 import reader from "./locales/reader-en.json";
+import navigation from "./locales/navigation-en.json";
+import toolPages from "./locales/tool-pages-en.json";
 import kundliWording from "../../internal/platform/data/kundli-copy.json";
 import yogaConclusions from "../../internal/platform/data/yoga-conclusions.json";
 import numerologyWording from "../../internal/platform/data/numerology-copy.json";
@@ -58,6 +60,8 @@ const catalog: Record<string, string> = {
   ...vivah,
   ...video,
   ...reader,
+  ...navigation,
+  ...toolPages,
 };
 const hindi = Object.fromEntries(
   Object.entries(catalog).map(([hi, en]) => [en, hi]),

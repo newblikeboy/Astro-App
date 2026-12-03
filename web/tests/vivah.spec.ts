@@ -49,7 +49,8 @@ test("mobile city search supports keyboard selection and the landing menu opens 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.locator(".menu-toggle").click();
-  await page.getByRole("button", { name: "Vivah Muhurat", exact: true }).click();
+  await page.locator('[data-nav-group="panchang"]>button').click();
+  await page.getByRole("link", { name: "Vivah Muhurat", exact: true }).click();
   await expect(page).toHaveURL(/\/vivah-muhurat$/);
   await page.locator("#vivah-month").fill("2026-11");
   await page.locator("#vivah-city").fill("Mumbai");

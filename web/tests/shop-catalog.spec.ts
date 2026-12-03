@@ -73,7 +73,7 @@ test("starter catalogue supports cart estimates, responsive detail pages and man
   await expect(
     page.getByRole("button", { name: "Review order & payment" }),
   ).toHaveCount(0);
-  await page.locator(".shop-header .brand").click();
+  await page.locator(".site-header .nav-wrap>.brand").click();
   await expect(page.locator(".cart-count")).toHaveText("3");
   await page
     .locator(".home-stone .cart-purchase-control button")

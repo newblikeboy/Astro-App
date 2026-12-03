@@ -1,9 +1,15 @@
 # Guruji PDF text policy
 
-Current Faladesh and numerology readings use only the Hindi text in the seven
-PDFs supplied by the user. No authored summaries, cross-factor narratives,
-number profiles, name-number meanings, lucky-date prescriptions, generated
-remedies or translated predictions are used as fallback content.
+Faladesh source prose and numerology readings come from the seven supplied
+Hindi PDFs. Following the user's 3 December correction, the application also
+keeps deterministic factual reasons and a chart-specific summary of the
+selected actors as internal decision metadata. Following the user's presentation
+correction, browser and PDF readers show only the selected source readings,
+useful planet/period headings and dates. Role assessments, selection reasons,
+summary explanations, owned/related-house lists and routing guides are not
+customer prose. These internal reasons are application explanations, not
+quotations or new Guruji predictions. No old authored forecasts, invented event claims,
+number profiles, remedy prescriptions or translated PDF predictions are used.
 
 ## Sources
 
@@ -22,8 +28,19 @@ The same board's उच्च/नीच columns are transcribed separately in
 `internal/platform/data/guruji-graha-signs.json` with its image hash, plus JSON
 and gzip exports in `output/guruji-bhagyaphal/`. The overview's natal planet
 table matches the recorded D1 sign against these lists. Rahu retains उच्च
-2/3 and नीच 8/9; Ketu retains उच्च 8/9 and नीच 2/3. Other placements show
-a dash without inferring a neutral or favourable classification.
+2/3 and नीच 8/9; Ketu retains उच्च 8/9 and नीच 2/3. The overview also shows
+own sign and the planet's directional natural relationship to its sign lord
+(friend, enemy or neutral). `internal/swisseph/data/planet-labels.json` is
+shared by the native engine and browser. On 3 December the user confirmed
+Guruji's agreement with Phaladeepika 2.35 and authorized its application to both
+Rahu and Ketu: Mercury/Venus/Saturn are friends, Mars neutral, and
+Sun/Moon/Jupiter enemies. The JSON records that approval and the reference.
+These directional node-to-sign-ruler labels appear in the overview, planet
+conditions and PDF, alongside the existing board dignity. The seven-planet
+friendship/strength tables retain their existing definitions; reverse and
+node-to-node relationships are not inferred. Saved presentation copies refresh
+node labels without rewriting stored analyses, and pre-update PDF caches render
+again on download. Nakshatra lords use the recorded star and Vimshottari cycle.
 
 | PDF | Content |
 | --- | --- |
@@ -46,7 +63,9 @@ mapping is decoded from its font glyphs. The source wording is not paraphrased.
   JSON. `catalog.go` exposes copies of passages with filenames, hashes and pages.
 - `internal/platform/source_readings.go` matches recorded Lagna, Moon sign,
   nakshatra, birth Hindu weekday, tithi and planet/house positions. It retains
-  both conditional house branches rather than selecting a prediction from a score.
+  both conditional house branches in an immutable reference pool. This pool is
+  not the displayed verdict. `source_interpretation.go` selects the applicable
+  source ranges and produces the shared browser/PDF decision.
 - `internal/numerology` retains arithmetic. Its interpretation text comes only
   from the supplied मूलांक and भाग्यांक articles. Name arithmetic has no generated meaning.
 - Browser components and PDFs print original Hindi even when interface labels
@@ -68,19 +87,109 @@ are rewritten. [`numerology-layout-validation.json`](2026-11-24/numerology-layou
 and their original headings. Faladesh retains the original nine life-area tabs
 and continuous reading layout. `scripts/build-source-topic-index.py` verifies
 all seven PDFs and indexes exact paragraph offsets under that existing taxonomy
-in `web/src/data/guruji-topic-sections.json`. Original section headings route
-paragraphs; complete planet/house passages retain the prior life-area house
-associations, including both conditional branches. Remedies retain their source
-planet context and follow that planet's recorded natal house. Dasha includes
-only source paragraphs/sections explicitly discussing dasha and separately saved period
-dates; it does not manufacture forecasts for those dates. Source fingerprints
+in `web/src/data/guruji-topic-sections.json`. Current presentation follows the
+3 December ordering and house-routing rules below. General retains brief
+introductions for its five matched birth factors. The original articles' subject
+sections appear in their corresponding life-area tabs. Subject/Dasha house readings use qualified excerpts,
+never both unconditional opposing house branches together. Source fingerprints
 are checked before applying offsets. Excerpts keep original words, headings
-and conditions; no combined narrative is generated. The complete canonical
+and conditions. Chart-derived factual explanations remain internal and are
+not printed alongside those verbatim excerpts. The complete canonical
 passages and duplicate Chaturdashi records remain intact. The
 [`topic-index-validation.json`](2026-11-24/topic-index-validation.json) audit
 records all 246 source passages and their lossless reconstruction.
 [`catalog-validation.json`](2026-11-24/catalog-validation.json) retains source
 coverage, reconstruction checks and the JSON digest.
+
+## Reading order and house/category chart (3 December 2026)
+
+The user supplied the house/category image archived unchanged as
+[`2026-12-03/bhav-category-table.jpeg`](2026-12-03/bhav-category-table.jpeg).
+Its SHA-256 and selected legible keywords are recorded in
+`internal/platform/data/guruji-house-topics.json`. Hindi subject labels are
+interface labels, not a verbatim transcription of every Marathi word in the
+image. This image controls subject routing; it supplies no new prediction prose.
+
+- General: one original introduction for each matched Lagna, Rashi, Nakshatra,
+  Vaar and Tithi article, in that order, with a short factor/key heading. The
+  articles' broad multi-subject titles are not customer headings. Numerology
+  stays in its existing panel.
+- `build-birth-reading-sections.py` routes verified original subject headings
+  and their following paragraphs to Personality, Education, Career, Finance,
+  Relationships, Family or Wellbeing. Removing the article's own sign/star name
+  before heading matching prevents names such as Dhanishtha from implying money;
+  भूमिका is not treated as भूमि. General introductions are not duplicated there.
+  Summaries spanning subjects, remedies, auspicious ages and unqualified four-pada
+  sections remain in the immutable reference pool and are not category readings.
+  All 75 articles retain exact UTF-16 ranges in
+  `internal/platform/data/guruji-birth-reading-sections.json`; the coverage audit
+  is `2026-12-03/birth-reading-validation.json`. Backend `general_readings` and
+  topic `birth_readings` are shared by browser and PDF. These natal sections do
+  not become current Dasha forecasts. The qualified planet/house rules below
+  continue to apply independently to the actual house actors.
+- Dasha: matched **Bhavphal aur Upay** passages first, followed by
+  **Grahon ka Faladesh**, for saved current Mahadasha/Antardasha rulers.
+  Saved nested period dates must validate both current lords. Mahadasha is
+  read before Antardasha; both are interpreted with their actual conditions.
+- Other subjects use the image-based mapping below. Occupied houses select
+  their actual planets. An empty house selects only its own lord's actual natal
+  planet/house passage. Other
+  planets sharing the lord's house are not substituted. The lookup stops after
+  this single step; an absent ruler stays explicitly unavailable.
+
+| Navigation category | Related natal houses |
+| --- | --- |
+| Personality | 1, 3 |
+| Education | 4, 5, 9 |
+| Career | 3, 6, 7, 10 |
+| Finance | 2, 4, 5, 8, 11, 12 |
+| Relationships | 5, 7, 11, 12 |
+| Family | 2, 3, 4, 5, 6, 7, 10, 11 |
+| Wellbeing | 1, 4, 6, 8, 12 |
+
+`source_house_routes` records the target house, its sign/ruler, occupants,
+ruler's house and selected reading house. This basis is internal; browser
+and PDF reading pages do not print a routing guide. Presentation copies refresh this metadata without
+rewriting saved charts or purchase snapshots. Pre-version cached PDFs are
+rendered again on download; current cached files retain their normal path.
+
+## Qualified decision rules and the Darbhanga regression
+
+The reported case is 29 November 1995, 12:35, Darbhanga city
+(`geonames-1273491`, Asia/Kolkata), evaluated at 3 December 2026.
+It has Aquarius Lagna, Karak Saturn in its own sign with Marak Moon in house 1,
+and Karak Mercury combust and below the declared strength requirement in house
+10 with Marak Sun and Karak Jupiter. The previous reader printed both opposing
+house articles and both strong/weak Mercury hypotheses. That behavior is no
+longer the reading contract.
+
+- Guruji's natal role is evaluated independently of sign dignity/friendship.
+  Karak supplies a supportive role; Marak supplies an attention role, without
+  asserting an event, death or certain harm. Own/exalted/friendly placement
+  never converts Marak into Karak. Neutral/unlisted roles stay contextual.
+- Combustion, below-required Shadbala, debilitation/enemy sign and known
+  opposing-role conjunction/aspect qualify a Karak as mixed. No numerical
+  votes, percentages or outcome promises resolve a conflict. Recorded
+  Neechabhanga is explained without silently deleting the original dignity.
+- `build-reading-sections.py` exports exact UTF-16 ranges for all 108
+  planet/house articles. Source section tone and inherited strong/weak/afflicted
+  conditions control selection. A known weak/combust Mercury does not receive
+  the conditional “बलवान बुध” passage. An unknown condition has no whole-text
+  fallback. Relevant subject paragraphs are preferred and repeated actors merge.
+- Short “इस समय” house articles belong to validated Dasha only. They are
+  selected only for a house whose selected actors agree on one direction.
+  Mixed/unlisted houses retain the selected planet passages and no pair of
+  contradictory unconditional outcomes. Ordinary life topics remain natal.
+- Both clients consume `source_interpretation`; neither browser nor PDF makes
+  an independent branch decision. Original passages remain unchanged in the
+  reference pool. Saved presentation copies recompute the decision without
+  rewriting purchase snapshots; old guest views and PDF caches refresh.
+
+`TestQualifiedDarbhangaReading` exercises the real native calculation, while
+`verify-qualified-readings.cjs` checks 48 language/viewport/topic views,
+source-word identity, period ordering, Mercury's condition and stale-guest
+refresh. Boundary and immutable-snapshot tests cover unavailable conditions
+and expired periods.
 
 ## Verification
 

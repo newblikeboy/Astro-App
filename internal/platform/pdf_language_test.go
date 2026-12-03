@@ -21,7 +21,7 @@ import (
 func TestRemedyPDFLanguageVocabularyCoverage(t *testing.T) {
 	locale := pdfLocale{"en"}
 	devanagari := regexp.MustCompile(`[\x{0900}-\x{097f}]`)
-	for _, file := range []string{"pdf_sections.go", "pdf_natal_yogas.go", "pdf_numerology.go", "pdf_chart.go", "pdf_book.go"} {
+	for _, file := range []string{"pdf_sections.go", "pdf_natal_yogas.go", "pdf_numerology.go", "pdf_chart.go", "pdf_book.go", "pdf_qualified_reading.go"} {
 		tree, err := parser.ParseFile(token.NewFileSet(), file, nil, 0)
 		if err != nil {
 			t.Fatal(err)
@@ -76,11 +76,7 @@ func TestRemedyPDFLanguagesPreservePurchasedText(t *testing.T) {
 		if !bytes.Contains(markup, []byte(`lang="`+language+`"`)) || bytes.Contains(markup, []byte("EXCLUDED-")) {
 			t.Fatal("incorrect source-only presentation", language)
 		}
-		for _, entry := range r.SourceReadings {
-			if !strings.Contains(htmlstd.UnescapeString(string(markup)), entry.Text) {
-				t.Fatal("missing original Hindi", entry.Title)
-			}
-		}
+		assertSelectedReadingPDFText(t, r, htmlstd.UnescapeString(string(markup)))
 	}
 	after, _ := json.Marshal(order)
 	if !bytes.Equal(before, after) {
@@ -164,6 +160,12 @@ func TestRemedyPDFLanguageDownloadOwnershipAndRecovery(t *testing.T) {
 		t.Fatal("wrong language or live report used")
 	}
 	// A pre-policy cached file must not expose authored prose through the legacy URL.
+	if err := a.Store.Update(context.Background(), func(s *State) error { s.Orders[o.ID].Snapshot.SourceReadingVersion = "old-routing"; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if w := request(t, a, "GET", path, nil, alice, ""); w.Code != 200 || !strings.Contains(w.Body.String(), "localized-hi") {
+		t.Fatal("legacy URL served a PDF with superseded routing")
+	}
 	if err := a.Store.Update(context.Background(), func(s *State) error { s.Orders[o.ID].Snapshot.SourceReadings = nil; return nil }); err != nil {
 		t.Fatal(err)
 	}

@@ -43,10 +43,7 @@ type PlanetAnalysis struct {
 
 // Natural relationships are directional, in Sun/Moon/Mars/Mercury/Jupiter/
 // Venus/Saturn order. Combined friendship is separate from marriage points.
-var naturalRelations = [7][7]int{
-	{0, 1, 1, 0, 1, -1, -1}, {1, 0, 0, 1, 0, 0, 0}, {1, 1, 0, -1, 1, 0, 0},
-	{1, -1, 0, 0, 0, 1, 0}, {1, 1, 1, -1, 0, -1, 0}, {-1, -1, 0, 1, 0, 0, 1}, {-1, -1, -1, 1, 0, 1, 0},
-}
+var naturalRelations = planetLabels.NaturalRelations
 var exaltationSigns = []int{1, 2, 10, 6, 4, 12, 7}
 
 // relationName labels the declared planetary friendship category for report output.
@@ -70,7 +67,7 @@ func CalculatePlanetAnalysis(chart Kundali) PlanetAnalysis {
 	sun := byName["Sun"]
 	for _, p := range chart.Planets {
 		owner := matchingSignLords[p.RashiNumber-1]
-		c := PlanetCondition{Name: p.Name, SignLord: matchingLords[owner], Dignity: "Not assigned", Baladi: "Not assigned", SunSeparation: math.Abs(math.Remainder(p.Longitude-sun.Longitude, 360))}
+		c := PlanetCondition{Name: p.Name, SignLord: matchingLords[owner], Dignity: NaturalSignRelationship(p.Name, p.RashiNumber), Baladi: "Not assigned", SunSeparation: math.Abs(math.Remainder(p.Longitude-sun.Longitude, 360))}
 		idx := -1
 		for i, name := range matchingLords {
 			if name == p.Name {

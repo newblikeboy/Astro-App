@@ -25,3 +25,13 @@ Results rank exact names, then prefixes, then other partial matches, with source
 population as tiebreaker. Queries can include district/state to narrow results.
 The original 20 IDs/coordinates remain valid; corresponding GeoNames entries are
 deduplicated into their existing IDs and gain source alternate names.
+
+
+Search builds a two-rune word-prefix index over normalized place names and aliases at
+startup. Queries prioritize exact, prefix and other name-word matches before falling back
+to substring or district/state discovery, with a maximum of 25 suggestions.
+Duplicate suggestions with an identical full name, coordinates and timezone are
+collapsed; source records and ID resolution remain intact. Same-name locations
+with different coordinates remain separate. The public form uses a short search
+hint; GeoNames attribution and the licence link remain available through the
+footer's third-party notices.

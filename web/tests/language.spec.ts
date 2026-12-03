@@ -68,14 +68,14 @@ test("English is the default and Hindi selection persists without losing birth d
     .click();
   await expect(page).toHaveURL(/\/login\?next=/);
   await expect(page.locator(".auth-card")).toBeVisible();
-  await expect(page.getByLabel("Mobile number", { exact: true })).toBeVisible();
-  await page.getByLabel("Mobile number", { exact: true }).fill("9876543210");
+  await expect(page.getByLabel("Email address", { exact: true })).toBeVisible();
+  await page.getByLabel("Email address", { exact: true }).fill("language@example.test");
   const dialog = page.locator(".auth-page");
   await page
     .getByRole("combobox", { name: "Language / भाषा" })
     .selectOption("hi");
-  await expect(dialog.getByLabel("मोबाइल नंबर", { exact: true })).toHaveValue(
-    "9876543210",
+  await expect(dialog.getByLabel("ईमेल पता", { exact: true })).toHaveValue(
+    "language@example.test",
   );
   await page
     .getByRole("combobox", { name: "Language / भाषा" })

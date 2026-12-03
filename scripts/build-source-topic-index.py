@@ -12,8 +12,8 @@ spec = importlib.util.spec_from_file_location('number_layout', ROOT / 'scripts/b
 number_layout = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(number_layout)
 TOPICS = {'general':1,'personality':2,'education':4,'career':8,'finance':16,'relationships':32,'family':64,'wellbeing':128,'dasha':256}
-# These are the prior reader's life-area house associations, used only for routing complete original house passages.
-HOUSES = {'personality':[1,3,5],'education':[4,5,9],'career':[6,10],'finance':[2,11],'relationships':[5,7],'family':[2,3,4],'wellbeing':[1,6,8,12]}
+# Navigation categories use the user's separately supplied house/category chart.
+HOUSES = json.loads((ROOT/'internal/platform/data/guruji-house-topics.json').read_text(encoding='utf-8'))['houses']
 VOCABULARY = {
     'personality':r'स्वभाव|व्यक्तित्व|गुण|ताकत|कमजोर|कमज़ोर|आत्मविश्वास|आत्मसम्मान|गुप्त पक्ष|छुपा हुआ|छिपा हुआ|व्यवहार|मानसिक प्रवृत्ति|भावनात्मक',
     'education':r'शिक्षा|पढ़ाई|पढाई|अध्ययन|विद्या|बुद्धि|ज्ञान और नेतृत्व',

@@ -46,6 +46,8 @@ import {
 import { t, useLanguage } from "./i18n";
 import { followRoute } from "./routing";
 import type { Birth, Place } from "./types";
+import { keepLocationInputFocus } from "./location-interaction";
+import { searchPlaceSuggestions } from "./place-search";
 import type {
   MatchingFactorCode,
   MatchingPerson,
@@ -251,14 +253,8 @@ function BirthplaceSearch({
     }
     setLoading(true);
     const timer = window.setTimeout(() => {
-      void fetch(`/api/places?q=${encodeURIComponent(query.trim())}`, {
-        signal: abort.signal,
-        credentials: "same-origin",
-      })
-        .then(async (response) => {
-          if (!response.ok) throw new Error("search unavailable");
-          const data: unknown = await response.json();
-          if (!Array.isArray(data)) throw new Error("invalid search results");
+      void searchPlaceSuggestions(query, abort.signal)
+        .then((data) => {
           if (current === epoch.current && !abort.signal.aborted)
             setOptions(data as Place[]);
         })
@@ -270,7 +266,7 @@ function BirthplaceSearch({
           if (current === epoch.current && !abort.signal.aborted)
             setLoading(false);
         });
-    }, 220);
+    }, 100);
     return () => {
       window.clearTimeout(timer);
       abort.abort();
@@ -356,6 +352,7 @@ function BirthplaceSearch({
             epoch.current++;
             onSelect(null);
             setQuery(event.target.value);
+            setOptions([]);
             setOpen(true);
             setActive(-1);
           }}
@@ -398,7 +395,7 @@ function BirthplaceSearch({
                 key={option.id}
                 role="option"
                 aria-selected={active === index}
-                onMouseDown={(event) => event.preventDefault()}
+                onMouseDown={keepLocationInputFocus}
                 onMouseEnter={() => setActive(index)}
                 onClick={() => select(option)}
               >
@@ -841,7 +838,7 @@ export default function MatchingApp() {
 
   return (
     <div className="matching-page">
-      <PortalHeader />
+      <PortalHeader navigation />
       <main className="matching-main">
         <div className="matching-hero">
           <div>
