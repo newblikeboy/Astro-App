@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { t, getLanguage, useLanguage } from "./i18n";
 import type { Report } from "./types";
 const centers = [
@@ -51,6 +51,8 @@ const houseShapes = [
   "225,75 300,0 300,150",
   "150,0 300,0 225,75",
 ];
+// Parse immutable house geometry once, rather than once per candidate label position.
+const houseVertices = houseShapes.map(shape => shape.split(" ").map(point => point.split(",").map(Number)));
 export const hindiPlanets: Record<string, string> = {
   Sun: "सूर्य",
   Moon: "चंद्र",
@@ -116,7 +118,7 @@ export function chartWithNatalDetails(chart: ChartData, report: Report, natalDig
 
 /** houseSpan finds the usable horizontal interval inside a chart house at a given SVG ordinate. */
 function houseSpan(index: number, y: number) {
-  const vertices = houseShapes[index].split(" ").map(point => point.split(",").map(Number));
+  const vertices = houseVertices[index];
   const intersections: number[] = [];
   vertices.forEach(([x1,y1],i) => {
     const [x2,y2] = vertices[(i+1)%vertices.length];
@@ -162,7 +164,7 @@ function detailedHouseRows(index: number, sign: number, planets: ChartPlanet[]) 
     return {...row,x:(span.left+span.right)/2,y,font};
   });
 }
-/** Chart draws a chart's signs and grahas in the supported visual layout using calculated placements. */
+/** Chart draws calculated placements; detailed SVG labels wait until near the viewport and fit without blocking React's commit. */
 export default function Chart({
   report,
   sample = false,
@@ -180,25 +182,40 @@ export default function Chart({
 }) {
   const chart = suppliedChart ?? report?.chart;
   const svg = useRef<SVGSVGElement>(null);
+  const [nearViewport, setNearViewport] = useState(false);
+  const rendered = !detailed || sample || nearViewport;
   const { language } = useLanguage();
-  useLayoutEffect(() => {
-    if (!detailed || sample) return;
+  useEffect(() => {
+    if (rendered) return;
+    if (typeof IntersectionObserver === "undefined") { setNearViewport(true); return; }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { setNearViewport(true); observer.disconnect(); }
+    }, { rootMargin: "200px" });
+    if (svg.current) observer.observe(svg.current);
+    return () => observer.disconnect();
+  }, [rendered]);
+  useEffect(() => {
+    if (!rendered || !detailed || sample) return;
     let active = true;
     let frame = 0;
+    let passes = 0;
     /** scheduleFit waits until the browser has laid out the current SVG glyphs before measuring them. */
     function scheduleFit() {
       if (!active) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => { frame = requestAnimationFrame(fitChartLabels); });
     }
-    /** fitChartLabels reads one settled layout, then shrinks only overflowing labels and rechecks on a later frame. */
+    /** fitChartLabels measures all labels before changing the DOM, avoiding a forced layout for each label. */
     function fitChartLabels() {
       if (!active || !svg.current?.getClientRects().length) return;
+      passes++;
       let changed = false;
-      svg.current.querySelectorAll<SVGTextElement>("text[data-base-font]").forEach(label => {
-        const font = Number(label.getAttribute("font-size"));
-        const index = Number(label.parentElement?.dataset.house)-1;
-        const box = label.getBBox();
+      const measurements = [...svg.current.querySelectorAll<SVGTextElement>("text[data-base-font]")].map(label => ({
+        label, box: label.getBBox(), width: label.getComputedTextLength(),
+        font: Number(label.getAttribute("font-size")), x: Number(label.getAttribute("x")),
+        index: Number(label.parentElement?.dataset.house)-1,
+      }));
+      measurements.forEach(({label, box, width, font, x, index}) => {
         const top = houseSpan(index,box.y-1.5), bottom = houseSpan(index,box.y+box.height+1.5);
         const left = Math.max(top.left,bottom.left)+4, right = Math.min(top.right,bottom.right)-4;
         const available = right-left;
@@ -208,11 +225,11 @@ export default function Chart({
           return;
         }
         const center = (left+right)/2;
-        if (Math.abs(Number(label.getAttribute("x"))-center) > .05) {
+        if (Math.abs(x-center) > .05) {
           label.setAttribute("x",String(center));
           changed = true;
         }
-        const naturalWidth = Math.max(box.width,label.getComputedTextLength());
+        const naturalWidth = Math.max(box.width,width);
         if (naturalWidth > available) {
           label.setAttribute("font-size",String(font*available/naturalWidth*.96));
           changed = true;
@@ -226,28 +243,31 @@ export default function Chart({
         }
       });
       svg.current.dataset.labelsFitted = String(!changed);
-      if (changed) scheduleFit();
+      // A later resize/font event can restart fitting; never spin indefinitely on pathological glyph bounds.
+      if (changed && passes < 12) scheduleFit();
     }
     /** resetFit restores preferred type sizes after content or font changes, keeping reads separate from writes. */
     function resetFit() {
       if (!active || !svg.current) return;
+      passes = 0;
       svg.current.dataset.labelsFitted = "false";
       svg.current.querySelectorAll<SVGTextElement>("text[data-base-font]").forEach(label => label.setAttribute("font-size",label.dataset.baseFont!));
       scheduleFit();
     }
     resetFit();
-    void document.fonts.ready.then(resetFit);
+    // FontFaceSet.ready can synchronously force SVG layout. Fit after paint and refit when late fonts finish instead.
     document.fonts.addEventListener("loadingdone",resetFit);
-    const observer = new ResizeObserver(scheduleFit);
+    const observer = new ResizeObserver(() => { passes = 0; scheduleFit(); });
     if (svg.current) observer.observe(svg.current);
     return () => { active = false; cancelAnimationFrame(frame); observer.disconnect(); document.fonts.removeEventListener("loadingdone",resetFit); };
-  }, [chart,detailed,sample,language]);
+  }, [chart,detailed,sample,language,rendered]);
   return (
     <svg
       ref={svg}
       className={`kundli-chart${detailed ? " chart-annotated" : ""}`}
       viewBox="-8 -8 316 316"
       role="img"
+      data-labels-fitted={rendered ? undefined : "deferred"}
       aria-label={
         label ??
         (sample
@@ -289,7 +309,7 @@ export default function Chart({
         stroke="currentColor"
         strokeWidth="1.1"
       />
-      {centers.map(([x, y], i) => {
+      {rendered && centers.map(([x, y], i) => {
         const planets = chart?.planets.filter((p) => p.house === i + 1) || [];
         const sign = chart ? (chart.houses?.find(h=>h.house===i+1)?.rashi_number ?? ((chart.lagna.rashi_number+i-1)%12)+1) : ((6+i-1)%12)+1;
         if (detailed && !sample) return <g key={i} textAnchor="middle" data-house={i+1}>

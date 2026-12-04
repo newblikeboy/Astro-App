@@ -252,7 +252,7 @@ func (a *App) ShopCheckout(ctx context.Context, user string, in ShopCheckoutRequ
 		return nil, err
 	}
 	var order *Order
-	err := a.Store.Update(ctx, func(s *State) error {
+	err := a.Store.updateBusiness(ctx, "", func(s *State) error {
 		if u := s.Users[user]; u == nil || u.Deleted {
 			return fmt.Errorf("A verified account is required.")
 		}
@@ -314,7 +314,7 @@ func (a *App) ShopCheckout(ctx context.Context, user string, in ShopCheckoutRequ
 	if err != nil {
 		return nil, err
 	}
-	err = a.Store.Update(ctx, func(s *State) error {
+	err = a.Store.updateBusiness(ctx, "", func(s *State) error {
 		o := s.Orders[order.ID]
 		if o == nil {
 			return fmt.Errorf("Order unavailable.")

@@ -39,6 +39,17 @@ and fetch the full report only when opened. Login and Kundli creation show pendi
 status and recoverable timeout errors. Guest calculation reads only rules/settings,
 and authentication writes keep unrelated reports and purchased snapshots out of
 their transaction payload.
+Consultation slots and matching-profile lists use bounded reads. Report saves/deletes
+enforce ownership and the fifty-report limit in guarded transactions without loading
+report history. Business transitions read order metadata and only a requested PDF
+source report; existing purchased snapshots remain immutable and audit/event logs
+append without downloading their history. MongoDB wire compression is negotiated by
+default; an explicit URI `compressors` option overrides that preference.
+Production builds include static gzip variants, negotiated by the Go server, and
+WOFF2 browser fonts. Hashed assets use immutable caching while HTML revalidates.
+Large stateless Kundli results support gzip; authenticated account/CSRF responses
+remain uncompressed and retain `no-store`. For representative local page performance,
+use the built site on port 8080; port 5173 includes Vite and React development checks.
 Signed-in visitors keep the profile dropdown on desktop. On mobile, account
 actions are available under My account in the hamburger sidebar, without a
 separate profile icon in the header. The same actions and logout error/retry behavior are

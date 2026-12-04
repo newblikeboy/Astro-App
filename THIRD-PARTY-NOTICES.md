@@ -28,6 +28,8 @@ Licensing terms: <https://www.astro.com/swisseph/swephinfo_e.htm>.
 
 - Noto Sans Devanagari: retain [assets/OFL-NotoSansDevanagari.txt](assets/OFL-NotoSansDevanagari.txt).
 - DM Sans: retain [web/public/fonts/DMSans-LICENSE.txt](web/public/fonts/DMSans-LICENSE.txt).
+  Browser WOFF2 files are lossless format conversions of the bundled DM Sans and
+  Noto Sans Devanagari fonts, with their glyph coverage and variable axes retained.
 - Instrument Serif: retain [web/public/fonts/InstrumentSerif-LICENSE.txt](web/public/fonts/InstrumentSerif-LICENSE.txt).
 - The bundled India location catalogue is derived from GeoNames, copyright its
   contributors, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

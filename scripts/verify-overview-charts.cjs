@@ -1,4 +1,4 @@
-const { chromium } = require("../web/node_modules/playwright");
+const { chromium, webkit } = require("../web/node_modules/playwright");
 const AxeBuilder = require("../web/node_modules/@axe-core/playwright").default;
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
@@ -12,7 +12,8 @@ async function verify() {
   const results = [];
   try {
     for (const [source,target] of files) {fs.copyFileSync(source,target,fs.constants.COPYFILE_EXCL);created.push(target);}
-    browser = await chromium.launch({executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe",headless:true});
+    const safari = process.env.CHART_BROWSER === "webkit";
+    browser = await (safari ? webkit : chromium).launch({executablePath:safari ? process.env.WEBKIT_PATH : "C:/Program Files/Google/Chrome/Application/chrome.exe",headless:true});
     const context = await browser.newContext({reducedMotion:"reduce"});
     const page = await context.newPage();
     const errors = [];
@@ -24,6 +25,11 @@ async function verify() {
       await page.locator(`#qa-${language}`).click();
       for (const width of [320,390,768,1024,1440]) {
         await page.setViewportSize({width,height:1100});
+        // Deferred charts render as they approach the viewport; inspect each exactly as a scrolling visitor does.
+        for (const mode of ["d1","moon","d9"]) {
+          await page.locator(`[data-chart="${mode}"] .chart-annotated`).scrollIntoViewIfNeeded();
+          await page.waitForFunction(mode=>document.querySelector(`[data-chart="${mode}"] .chart-annotated`)?.dataset.labelsFitted==="true",mode);
+        }
         await page.evaluate(()=>document.fonts.ready);
         await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
         await page.waitForFunction(()=>[...document.querySelectorAll(".overview-chart-grid .chart-annotated")].every(chart=>chart.dataset.labelsFitted==="true"));
@@ -74,7 +80,7 @@ async function verify() {
     await page.waitForFunction(()=>document.querySelector("dialog .chart-annotated")?.dataset.labelsFitted==="true");
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("dialog").evaluate(element=>element.open),false);
-    assert.equal(await page.locator('[data-chart="d9"] .chart-expand').evaluate(element=>element===document.activeElement),true);
+    await page.waitForFunction(()=>document.querySelector('[data-chart="d9"] .chart-expand')===document.activeElement);
     const scan = await new AxeBuilder({page}).include(".overview-charts").analyze();
     assert.deepEqual(scan.violations.filter(v=>v.impact==="critical"||v.impact==="serious"),[]);
     await page.locator("#qa-hi").click();

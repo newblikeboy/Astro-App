@@ -37,6 +37,19 @@ type record struct {
 	Data bson.Raw `bson:"data"`
 }
 
+// valueRecord encodes one entity using the same JSON/BSON representation as full-state transactions.
+func valueRecord(kind, key string, value any) (record, error) {
+	data, err := json.Marshal(value)
+	if err != nil {
+		return record{}, err
+	}
+	var raw bson.Raw
+	if err = bson.UnmarshalExtJSON(append(append([]byte(`{"value":`), data...), '}'), false, &raw); err != nil {
+		return record{}, err
+	}
+	return record{kind + ":" + key, kind, key, raw}, nil
+}
+
 // OpenStore uses Atlas transactions when a URI is provided. The local file store
 // is development-only and cannot be selected by production configuration.
 func OpenStore(ctx context.Context, uri, path string, database ...string) (*Store, error) {
@@ -45,7 +58,8 @@ func OpenStore(ctx context.Context, uri, path string, database ...string) (*Stor
 		if !strings.HasPrefix(uri, "mongodb://") && !strings.HasPrefix(uri, "mongodb+srv://") {
 			return nil, fmt.Errorf("MONGODB_URI must use mongodb:// or mongodb+srv://")
 		}
-		c, e := mongo.Connect(options.Client().ApplyURI(uri).SetServerSelectionTimeout(10 * time.Second).SetMaxPoolSize(12))
+		// Negotiate wire compression on slow database links; an explicit URI compressors option takes precedence.
+		c, e := mongo.Connect(options.Client().SetCompressors([]string{"zstd", "snappy", "zlib"}).ApplyURI(uri).SetServerSelectionTimeout(10 * time.Second).SetMaxPoolSize(12))
 		if e != nil {
 			return nil, fmt.Errorf("MongoDB connection configuration is invalid (URI redacted)")
 		}
@@ -80,7 +94,7 @@ func OpenStore(ctx context.Context, uri, path string, database ...string) (*Stor
 			s.Close()
 			return nil, fmt.Errorf("MongoDB migrations failed; inspect database permissions")
 		}
-		if e = s.Update(startup, func(*State) error { return nil }); e != nil {
+		if e = s.updateBusiness(startup, "", func(*State) error { return nil }); e != nil {
 			s.Close()
 			return nil, fmt.Errorf("MongoDB transaction setup failed")
 		}

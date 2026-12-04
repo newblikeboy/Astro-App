@@ -1,13 +1,13 @@
 /* Mishra 4 You — shared layout and upright typography; bhagwa-theme.css owns the luminous identity. */
 @font-face {
   font-family: "DM Sans";
-  src: url("/fonts/DMSans.ttf") format("truetype");
+  src: url("/fonts/DMSans-v1.woff2") format("woff2");
   font-weight: 100 1000;
   font-display: swap;
 }
 @font-face {
   font-family: Noto;
-  src: url("/fonts/noto.ttf") format("truetype");
+  src: url("/fonts/NotoSansDevanagari-v1.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }

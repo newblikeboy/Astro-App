@@ -10,6 +10,7 @@ import "./kundli-overview.css";
 export default function KundliOverviewCharts({ report }: { report: Report }) {
   const [expanded, setExpanded] = useState("d1");
   const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
   const natal = report.chart;
   if (!natal) return null;
   const moon = natal.planets.find(planet=>planet.name==="Moon");
@@ -29,7 +30,7 @@ export default function KundliOverviewCharts({ report }: { report: Report }) {
       <div className="overview-chart-grid">
         {charts.map(({id,title,badge,Icon,chart})=><article className="overview-chart-card" key={id} data-chart={id}>
           <header><div><span className="overview-chart-icon"><Icon size={18} aria-hidden="true" /></span><h3>{title}</h3><span className="overview-chart-badge">{badge}</span></div>
-            {chart && <button type="button" className="chart-expand" aria-label={`${title} · ${t("बड़ा करके देखें")}`} onClick={()=>{setExpanded(id);dialog.current?.showModal();}}><Maximize2 size={16} aria-hidden="true" /></button>}
+            {chart && <button type="button" className="chart-expand" aria-label={`${title} · ${t("बड़ा करके देखें")}`} onClick={event=>{opener.current=event.currentTarget;setExpanded(id);dialog.current?.showModal();}}><Maximize2 size={16} aria-hidden="true" /></button>}
           </header>
           {chart ? <>
             <Chart chart={chart} detailed label={`${title} · ${t("जन्म अंश, नक्षत्र और पद")}`} />
@@ -42,7 +43,7 @@ export default function KundliOverviewCharts({ report }: { report: Report }) {
       </div>
       <p className="overview-chart-note">{t("अंश, नक्षत्र और पद जन्म स्थिति के हैं। ↑ ↓ स्व जन्म राशि की स्थिति हैं; ◈ D9 में वर्गोत्तम है।")}</p>
       <LagnaGrahaRoles natalLagna={natal.lagna.rashi_number} />
-      <dialog ref={dialog} className="chart-zoom-dialog" aria-labelledby="chart-zoom-title" onClick={event=>{if(event.target===event.currentTarget)dialog.current?.close();}}>
+      <dialog ref={dialog} className="chart-zoom-dialog" aria-labelledby="chart-zoom-title" onClose={()=>opener.current?.focus({preventScroll:true})} onClick={event=>{if(event.target===event.currentTarget)dialog.current?.close();}}>
         <div className="chart-zoom-content"><header><h2 id="chart-zoom-title">{expandedChart.title}</h2><button type="button" autoFocus aria-label={t("बंद करें")} onClick={()=>dialog.current?.close()}><X size={22} /></button></header>
           {expandedChart.chart && <Chart chart={expandedChart.chart} detailed label={`${expandedChart.title} · ${t("जन्म अंश, नक्षत्र और पद")}`} />}
           <p>{t("अंश, नक्षत्र और पद जन्म स्थिति के हैं। ↑ ↓ स्व जन्म राशि की स्थिति हैं; ◈ D9 में वर्गोत्तम है।")}</p>

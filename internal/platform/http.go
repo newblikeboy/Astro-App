@@ -264,10 +264,10 @@ func (a *App) Handler() http.Handler {
 		}
 		p := filepath.Join("web", "dist", filepath.Clean("/"+r.URL.Path))
 		if stat, e := os.Stat(p); e == nil && !stat.IsDir() {
-			http.ServeFile(w, r, p)
+			servePublicFile(w, r, p)
 			return
 		}
-		http.ServeFile(w, r, "web/dist/index.html")
+		servePublicFile(w, r, "web/dist/index.html")
 	})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -388,7 +388,7 @@ func (a *App) guestReport(w http.ResponseWriter, r *http.Request) {
 		fail(w, 422, e)
 		return
 	}
-	jsonOut(w, out)
+	publicJSON(w, r, out)
 }
 
 // me returns the owned account or an explicit lightweight session/dashboard view without changing stored reports.
@@ -491,27 +491,17 @@ func (a *App) saveReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var rules map[string]Rule
-	_ = a.Store.View(r.Context(), func(s *State) error { rules = s.Rules; return nil })
+	if err := a.Store.ViewKinds(r.Context(), []string{"rules"}, func(s *State) error { rules = s.Rules; return nil }); err != nil {
+		fail(w, 503, fmt.Errorf("Report rules are temporarily unavailable."))
+		return
+	}
 	out, e := calculate(a.Config, b, rules, a.Now())
 	if e != nil {
 		fail(w, 422, e)
 		return
 	}
 	out.UserID = sess.UserID
-	e = a.Store.Update(r.Context(), func(s *State) error {
-		count := 0
-		for _, r := range s.Reports {
-			if r.UserID == sess.UserID {
-				count++
-			}
-		}
-		if count >= 50 {
-			return fmt.Errorf("50 saved reports limit; remove an older report")
-		}
-		s.Reports[out.ID] = out
-		audit(s, sess.UserID, "report.saved", out.ID)
-		return nil
-	})
+	e = a.Store.saveOwnedReport(r.Context(), out)
 	if e != nil {
 		fail(w, 422, e)
 		return
@@ -544,15 +534,7 @@ func (a *App) deleteReport(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	e := a.Store.Update(r.Context(), func(s *State) error {
-		v := s.Reports[r.PathValue("id")]
-		if v == nil || v.UserID != sess.UserID {
-			return fmt.Errorf("report not found")
-		}
-		delete(s.Reports, v.ID)
-		audit(s, sess.UserID, "report.deleted", v.ID)
-		return nil
-	})
+	e := a.Store.deleteOwnedReport(r.Context(), r.PathValue("id"), sess.UserID)
 	if e != nil {
 		fail(w, 404, e)
 		return
@@ -651,10 +633,13 @@ func (a *App) exportAccount(w http.ResponseWriter, r *http.Request) { a.me(w, r)
 
 // getSlots returns currently available consultation times and their scheduling timezone.
 func (a *App) getSlots(w http.ResponseWriter, r *http.Request) {
-	_ = a.Store.View(r.Context(), func(s *State) error {
+	err := a.Store.ViewKinds(r.Context(), []string{"settings", "bookings"}, func(s *State) error {
 		jsonOut(w, map[string]any{"slots": slots(s, a.Now(), a.Config.Production), "duration": duration(s.Settings, a.Config.Production), "simulation": !a.Config.Production, "zone": s.Settings.Zone, "change_hours": s.Settings.ChangeHours})
 		return nil
 	})
+	if err != nil {
+		fail(w, 503, fmt.Errorf("Consultation times are temporarily unavailable."))
+	}
 }
 
 // checkoutHTTP authenticates the customer and delegates PDF/consultation order creation to Checkout.
@@ -721,7 +706,7 @@ func (a *App) simulateHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var out *Order
-	e := a.Store.Update(r.Context(), func(s *State) error {
+	e := a.Store.updateBusiness(r.Context(), "", func(s *State) error {
 		o := s.Orders[r.PathValue("id")]
 		if o == nil || o.UserID != sess.UserID || !o.Demo {
 			return fmt.Errorf("order not found")
@@ -762,7 +747,7 @@ func (a *App) downloadPDF(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var purchased *Order
-	e := a.Store.View(r.Context(), func(s *State) error {
+	e := a.Store.viewOrder(r.Context(), r.PathValue("id"), true, func(s *State) error {
 		o := s.Orders[r.PathValue("id")]
 		if o == nil || o.UserID != sess.UserID || o.Status != "paid" || o.Product != "pdf" {
 			return fmt.Errorf("PDF not found")
@@ -858,7 +843,7 @@ func (a *App) webhook(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	e = a.Store.Update(r.Context(), func(s *State) error {
+	e = a.Store.updateBusiness(r.Context(), "", func(s *State) error {
 		if s.Webhooks[eventID] {
 			return nil
 		}
@@ -906,13 +891,7 @@ func (a *App) event(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, fmt.Errorf("unsupported analytics event or missing consent"))
 		return
 	}
-	e := a.Store.Update(r.Context(), func(s *State) error {
-		s.Events = append(s.Events, Event{in.Name, in.Product, in.Source, in.Medium, in.Campaign, a.Now()})
-		if len(s.Events) > 100000 {
-			s.Events = s.Events[len(s.Events)-100000:]
-		}
-		return nil
-	})
+	e := a.Store.appendEvent(r.Context(), Event{in.Name, in.Product, in.Source, in.Medium, in.Campaign, a.Now()})
 	if e != nil {
 		fail(w, 503, e)
 		return
@@ -946,7 +925,7 @@ func (a *App) adminOverview(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	_ = a.Store.View(r.Context(), func(s *State) error {
+	_ = a.Store.viewAdminOverview(r.Context(), func(s *State) error {
 		month := r.URL.Query().Get("month")
 		if month == "" {
 			loc, err := time.LoadLocation(s.Settings.Zone)
@@ -1001,7 +980,7 @@ func (a *App) adminSettings(w http.ResponseWriter, r *http.Request) {
 		fail(w, 422, e)
 		return
 	}
-	e := a.Store.Update(r.Context(), func(s *State) error { s.Settings = in; audit(s, sess.UserID, "settings.updated", ""); return nil })
+	e := a.Store.updateBusiness(r.Context(), "", func(s *State) error { s.Settings = in; audit(s, sess.UserID, "settings.updated", ""); return nil })
 	if e != nil {
 		fail(w, 503, e)
 		return
@@ -1053,7 +1032,7 @@ func (a *App) adminRule(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	e := a.Store.Update(r.Context(), func(s *State) error {
+	e := a.Store.updateBusiness(r.Context(), "", func(s *State) error {
 		key := fmt.Sprintf("%s:%d", in.ID, in.Version)
 		if old, exists := s.Rules[key]; exists && old.Status == "approved" {
 			return fmt.Errorf("approved version immutable; create a new version")
@@ -1090,7 +1069,7 @@ func (a *App) adminRetry(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &in) {
 		return
 	}
-	e := a.Store.Update(r.Context(), func(s *State) error {
+	e := a.Store.updateBusiness(r.Context(), "", func(s *State) error {
 		j := s.Jobs[in.ID]
 		if j == nil {
 			return fmt.Errorf("job not found")
@@ -1136,7 +1115,7 @@ func (a *App) adminRefund(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &in) {
 		return
 	}
-	e := a.Store.Update(r.Context(), func(s *State) error {
+	e := a.Store.updateBusiness(r.Context(), "", func(s *State) error {
 		o := s.Orders[in.ID]
 		if o == nil || o.Status != "paid" || o.Refunded != 0 {
 			return fmt.Errorf("fully paid, unrefunded order required")
@@ -1178,7 +1157,7 @@ func (a *App) adminExpense(w http.ResponseWriter, r *http.Request) {
 	in.ID = id("expense")
 	in.Status = "pending"
 	in.Approver = ""
-	e := a.Store.Update(r.Context(), func(s *State) error {
+	e := a.Store.updateBusiness(r.Context(), "", func(s *State) error {
 		if _, e := os.Stat(filepath.Join(a.Config.DataDir, "receipts", filepath.Base(in.Receipt))); e != nil {
 			return fmt.Errorf("receipt not found")
 		}
@@ -1204,7 +1183,7 @@ func (a *App) approveExpense(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	e := a.Store.Update(r.Context(), func(s *State) error {
+	e := a.Store.updateBusiness(r.Context(), "", func(s *State) error {
 		v := s.Expenses[r.PathValue("id")]
 		if v == nil {
 			return fmt.Errorf("expense not found")
@@ -1286,7 +1265,7 @@ func (a *App) adminDistribution(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.ID = id("distribution")
-	e := a.Store.Update(r.Context(), func(s *State) error {
+	e := a.Store.updateBusiness(r.Context(), "", func(s *State) error {
 		for _, d := range s.Distributions {
 			if d.Reference == in.Reference {
 				return fmt.Errorf("distribution reference already recorded")
@@ -1318,7 +1297,7 @@ func (a *App) adminMonth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.By = sess.UserID
-	e := a.Store.Update(r.Context(), func(s *State) error {
+	e := a.Store.updateBusiness(r.Context(), "", func(s *State) error {
 		s.Reconciliations[in.Month] = in
 		audit(s, sess.UserID, "month.reconciled", in.Month)
 		return nil
@@ -1340,7 +1319,7 @@ func (a *App) financeCSV(w http.ResponseWriter, r *http.Request) {
 		fail(w, 422, fmt.Errorf("valid month required"))
 		return
 	}
-	_ = a.Store.View(r.Context(), func(s *State) error {
+	_ = a.Store.ViewWithoutOrderSnapshots(r.Context(), []string{"settings", "orders", "expenses", "distributions", "reconciliations"}, func(s *State) error {
 		f := finances(s, month, !a.Config.Production && r.URL.Query().Get("demo") == "true")
 		if f.CalculationError != "" {
 			fail(w, 422, fmt.Errorf("%s", f.CalculationError))

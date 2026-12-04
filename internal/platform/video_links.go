@@ -155,7 +155,7 @@ func (a *App) saveVideoLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	expectedVersion := in.Version
-	err := a.Store.Update(r.Context(), func(s *State) error {
+	err := a.Store.updateBusiness(r.Context(), "", func(s *State) error {
 		old, exists := s.VideoLinks[in.Slug]
 		if (!exists && expectedVersion != 0) || (exists && expectedVersion != old.Version) {
 			return errVideoLinkConflict

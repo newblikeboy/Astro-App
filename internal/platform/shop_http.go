@@ -19,7 +19,7 @@ var shopImageName = regexp.MustCompile(`^gem_[A-Za-z0-9_-]+\.(?:jpg|png)$`)
 
 // shopCatalog serves published products and public merchant settings, with development previews when appropriate.
 func (a *App) shopCatalog(w http.ResponseWriter, r *http.Request) {
-	err := a.Store.ViewWithoutOrderSnapshots(r.Context(), []string{"settings", "gemstones", "orders"}, func(s *State) error {
+	err := a.Store.viewShopCatalog(r.Context(), func(s *State) error {
 		products := orderedGemstones(s, a.Now(), true)
 		preview := len(products) == 0 && !a.Config.Production
 		if preview {
@@ -57,7 +57,7 @@ func (a *App) shopCancelHTTP(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	err := a.Store.Update(r.Context(), func(s *State) error {
+	err := a.Store.updateBusiness(r.Context(), "", func(s *State) error {
 		o := s.Orders[r.PathValue("id")]
 		if o == nil || o.UserID != sess.UserID || o.Gemstone == nil || o.PaidAt != nil {
 			return fmt.Errorf("Only your unpaid gemstone reservations can be cancelled here.")
@@ -78,7 +78,7 @@ func (a *App) adminShop(w http.ResponseWriter, r *http.Request) {
 	if _, ok := a.guard(w, r, true); !ok {
 		return
 	}
-	err := a.Store.View(r.Context(), func(s *State) error {
+	err := a.Store.ViewWithoutOrderSnapshots(r.Context(), []string{"orders", "gemstones", "settings"}, func(s *State) error {
 		orders := []*Order{}
 		for _, o := range s.Orders {
 			if o.Product == "gemstone" {
@@ -108,7 +108,7 @@ func (a *App) adminShopSettings(w http.ResponseWriter, r *http.Request) {
 		fail(w, 422, err)
 		return
 	}
-	err := a.Store.Update(r.Context(), func(s *State) error {
+	err := a.Store.updateBusiness(r.Context(), "", func(s *State) error {
 		s.Settings.Shop = in
 		audit(s, sess.UserID, "shop.settings-saved", "shop")
 		return nil
@@ -135,7 +135,7 @@ func (a *App) adminGemstone(w http.ResponseWriter, r *http.Request) {
 		fail(w, 422, err)
 		return
 	}
-	err := a.Store.Update(r.Context(), func(s *State) error {
+	err := a.Store.updateBusiness(r.Context(), "", func(s *State) error {
 		for _, p := range s.Gemstones {
 			if p.Slug == in.Slug && p.ID != in.ID {
 				return fmt.Errorf("This product slug is already used.")
@@ -187,7 +187,7 @@ func (a *App) adminShopFulfilment(w http.ResponseWriter, r *http.Request) {
 		fail(w, 422, fmt.Errorf("Enter valid shipment details and an HTTPS tracking link."))
 		return
 	}
-	err := a.Store.Update(r.Context(), func(s *State) error {
+	err := a.Store.updateBusiness(r.Context(), "", func(s *State) error {
 		o := s.Orders[r.PathValue("id")]
 		if o == nil || o.Gemstone == nil || o.PaidAt == nil || o.Status != "paid" || o.Refunded != 0 {
 			return fmt.Errorf("A paid, unrefunded gemstone order is required.")

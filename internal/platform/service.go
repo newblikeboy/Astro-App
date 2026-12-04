@@ -188,7 +188,7 @@ func (a *App) Checkout(ctx context.Context, user string, in CheckoutRequest) (*O
 		return nil, fmt.Errorf("idempotency key required")
 	}
 	var order *Order
-	e := a.Store.Update(ctx, func(s *State) error {
+	e := a.Store.updateBusiness(ctx, in.ReportID, func(s *State) error {
 		u := s.Users[user]
 		if u == nil || u.Deleted {
 			return fmt.Errorf("verified account required")
@@ -282,11 +282,12 @@ func (a *App) Checkout(ctx context.Context, user string, in CheckoutRequest) (*O
 		return order, nil
 	}
 	// Reserve before calling the provider; failed creation can be retried without a new hold.
+	newSnapshot := order.Snapshot
 	providerID, e := a.Pay.Create(ctx, order)
 	if e != nil {
 		return nil, e
 	}
-	e = a.Store.Update(ctx, func(s *State) error {
+	e = a.Store.updateBusiness(ctx, "", func(s *State) error {
 		o := s.Orders[order.ID]
 		if o == nil {
 			return fmt.Errorf("order removed")
@@ -298,6 +299,11 @@ func (a *App) Checkout(ctx context.Context, user string, in CheckoutRequest) (*O
 		order = o
 		return nil
 	})
+	if e == nil && newSnapshot != nil {
+		response := *order
+		response.Snapshot = newSnapshot
+		order = &response
+	}
 	return order, e
 }
 
@@ -401,7 +407,7 @@ func applyPayment(s *State, o *Order, p Payment, now time.Time) error {
 // VerifyPayment checks customer ownership and signature, fetches the provider payment and applies its state.
 func (a *App) VerifyPayment(ctx context.Context, orderID, paymentID, sig, user string) (*Order, error) {
 	var order *Order
-	e := a.Store.View(ctx, func(s *State) error {
+	e := a.Store.viewOrder(ctx, orderID, false, func(s *State) error {
 		o := s.Orders[orderID]
 		if o == nil || o.UserID != user {
 			return fmt.Errorf("order not found")
@@ -419,7 +425,7 @@ func (a *App) VerifyPayment(ctx context.Context, orderID, paymentID, sig, user s
 	if e != nil {
 		return nil, e
 	}
-	e = a.Store.Update(ctx, func(s *State) error {
+	e = a.Store.updateBusiness(ctx, "", func(s *State) error {
 		o := s.Orders[orderID]
 		if e := applyPayment(s, o, p, a.Now()); e != nil {
 			return e
@@ -432,7 +438,7 @@ func (a *App) VerifyPayment(ctx context.Context, orderID, paymentID, sig, user s
 
 // ChangeBooking cancels, reschedules or updates an eligible booking while preserving hold and provider-job rules.
 func (a *App) ChangeBooking(ctx context.Context, user, id, action, slot string, admin bool) error {
-	return a.Store.Update(ctx, func(s *State) error {
+	return a.Store.updateBusiness(ctx, "", func(s *State) error {
 		b := s.Bookings[id]
 		if b == nil || !admin && b.UserID != user {
 			return fmt.Errorf("booking not found")

@@ -37,7 +37,7 @@ func (a *App) dashaBranch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if a.Config.Production {
-		if err := a.Store.View(r.Context(), func(s *State) error {
+		if err := a.Store.ViewKinds(r.Context(), []string{"settings"}, func(s *State) error {
 			if !s.Settings.LicenceConfirmed {
 				return fmt.Errorf("licence not confirmed")
 			}

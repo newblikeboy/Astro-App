@@ -40,7 +40,7 @@ func (a *App) downloadRemedyPDF(w http.ResponseWriter, r *http.Request, purchase
 		fail(w, 503, fmt.Errorf("The remedy PDF could not be prepared. Please try again."))
 		return
 	}
-	if err = a.Store.View(r.Context(), func(s *State) error {
+	if err = a.Store.viewOrder(r.Context(), purchased.ID, false, func(s *State) error {
 		o := s.Orders[purchased.ID]
 		if o == nil || o.UserID != userID || o.Status != "paid" || o.Product != "pdf" {
 			return fmt.Errorf("PDF not found")

@@ -44,7 +44,7 @@ func (a *App) WorkOnce(ctx context.Context) error {
 	}
 	// The preflight is an optimisation only. Cleanup and job claiming below
 	// recheck current records inside the existing atomic write transaction.
-	e := a.Store.Update(ctx, func(s *State) error {
+	e := a.Store.updateBusiness(ctx, "", func(s *State) error {
 		// Remove expired authentication state and release abandoned holds.
 		for _, o := range s.Orders {
 			if o.Gemstone != nil && o.PaidAt == nil && !now.Before(o.Gemstone.HoldUntil) && (o.Status == "creating" || o.Status == "pending" || o.Status == "failed" || o.Status == "creation_failed") {
@@ -86,7 +86,7 @@ func (a *App) WorkOnce(ctx context.Context) error {
 	var meeting Meeting
 	phone := ""
 	skip := false
-	e = a.Store.View(ctx, func(s *State) error {
+	e = a.Store.viewWorkerJob(ctx, job, func(s *State) error {
 		order = s.Orders[job.Ref]
 		booking = s.Bookings[job.Ref]
 		meeting = s.Meetings[job.Ref]
@@ -165,7 +165,7 @@ func (a *App) WorkOnce(ctx context.Context) error {
 		}
 	}
 	workErr := e
-	return a.Store.Update(ctx, func(s *State) error {
+	return a.Store.updateBusiness(ctx, "", func(s *State) error {
 		j := s.Jobs[job.ID]
 		if j == nil || !j.Lease.Equal(job.Lease) {
 			return nil
@@ -274,7 +274,7 @@ func (a *App) Reconcile(ctx context.Context) {
 		return
 	}
 	orders := []*Order{}
-	_ = a.Store.View(ctx, func(s *State) error {
+	_ = a.Store.ViewWithoutOrderSnapshots(ctx, []string{"orders"}, func(s *State) error {
 		for _, o := range s.Orders {
 			if !o.Demo && o.ProviderID != "" && o.Status != "refunded" && o.Created.After(a.Now().AddDate(0, -3, 0)) {
 				orders = append(orders, o)
@@ -291,7 +291,7 @@ func (a *App) Reconcile(ctx context.Context) {
 			continue
 		}
 		for _, p := range payments {
-			_ = a.Store.Update(ctx, func(s *State) error {
+			_ = a.Store.updateBusiness(ctx, "", func(s *State) error {
 				current := s.Orders[o.ID]
 				if current == nil {
 					return nil

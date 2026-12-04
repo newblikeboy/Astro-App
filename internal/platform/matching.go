@@ -139,7 +139,7 @@ func (a *App) calculateMatching(ctx context.Context, in MatchingRequest) (*Match
 		}
 	}
 	if a.Config.Production {
-		if err := a.Store.View(ctx, func(s *State) error {
+		if err := a.Store.ViewKinds(ctx, []string{"settings"}, func(s *State) error {
 			if !s.Settings.LicenceConfirmed {
 				return fmt.Errorf("licence not confirmed")
 			}
@@ -241,7 +241,7 @@ func (a *App) matchingProfiles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	profiles := []MatchingProfile{}
-	err := a.Store.View(r.Context(), func(s *State) error {
+	err := a.Store.viewMatchingProfiles(r.Context(), sess.UserID, func(s *State) error {
 		for _, report := range s.Reports {
 			if report.UserID != sess.UserID || report.Chart == nil || report.Birth.Unknown || report.Birth.Date < "1940-01-01" || report.Birth.Time == "" {
 				continue
