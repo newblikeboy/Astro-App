@@ -64,6 +64,11 @@ if [[ -f "$qa_dir/restart-fail" ]]; then rm "$qa_dir/restart-fail"; exit 1; fi
 MOCK
 mock_header curl
 cat >> "$qa_dir/mock-bin/curl" <<'MOCK'
+printf 'attempt\n' >> "$qa_dir/health-attempts"
+if [[ -f "$qa_dir/health-not-ready" ]]; then
+  remaining=$(cat "$qa_dir/health-not-ready")
+  if (( remaining > 0 )); then printf '%s\n' "$((remaining-1))" > "$qa_dir/health-not-ready"; exit 7; fi
+fi
 if [[ -f "$qa_dir/current/HEALTH_FAIL" ]]; then printf '{"status":"bad"}'; else printf '{"status":"ok"}'; fi
 MOCK
 mock_header go
@@ -88,6 +93,11 @@ chmod +x "$qa_dir/mock-bin/"*
 {
   printf 'APP_DIR=%q\nSTATE_DIR=%q\nRELEASE_ROOT=%q\nCURRENT_LINK=%q\nBUILD_CACHE=%q\n' "$qa_dir/app" "$qa_dir/state" "$qa_dir/releases" "$qa_dir/current" "$qa_dir/cache"
   printf 'BUILD_SCRIPT=%q\nBUILD_PATH=%q\nBUILD_USER=qa-builder\n' "$project_dir/deploy/build-release.sh" "$qa_dir/mock-bin:/usr/bin:/bin:/mingw64/bin"
+  cat <<'CLOCK'
+HEALTH_TIMEOUT_SECONDS=120
+# sleep advances the deployment shell's clock so deadline and rollback tests do not wait in real time.
+sleep() { SECONDS=$((SECONDS + $1)); }
+CLOCK
 } > "$qa_dir/config"
 export M4Y_DEPLOY_CONFIG="$qa_dir/config" QA_PRIVATE_SECRET=must-not-reach-builds
 checks=0
@@ -112,7 +122,11 @@ publish() {
   published=$(git -C "$qa_dir/publisher" rev-parse HEAD)
 }
 
+printf '18\n' > "$qa_dir/health-not-ready"
 poll success
+[[ $(wc -l < "$qa_dir/health-attempts") -eq 19 ]]
+rm "$qa_dir/health-not-ready"
+passed 'startup after 36 simulated seconds succeeds without premature rollback'
 initial=$(git -C "$qa_dir/publisher" rev-parse HEAD)
 [[ "$(cat "$qa_dir/state/revision")" == "$initial" && "$(cat "$qa_dir/current/web/dist/index.html")" == "$initial" ]]
 [[ "$(cat "$qa_dir/builds")" == $'go test\ngo build\nnpm --prefix web ci --include=dev\nnpm --prefix web run build' ]]
@@ -127,6 +141,13 @@ poll success
 [[ $(wc -l < "$qa_dir/restarts") -eq "$before" && $(wc -l < "$qa_dir/builds") -eq "$builds_before" ]]
 passed 'unchanged main does not build or restart'
 
+printf 'HEALTH_TIMEOUT_SECONDS=invalid\n' >> "$qa_dir/config"
+poll failure
+[[ $(wc -l < "$qa_dir/restarts") -eq "$before" && $(wc -l < "$qa_dir/builds") -eq "$builds_before" ]]
+grep -q 'HEALTH_TIMEOUT_SECONDS must be' "$qa_dir/last-poll.log"
+sed -i '$d' "$qa_dir/config"
+passed 'invalid health deadline fails before touching the app or building'
+
 touch "$qa_dir/publisher/BUILD_FAIL"
 publish broken-build
 poll failure
@@ -137,9 +158,10 @@ rm "$qa_dir/publisher/BUILD_FAIL"
 touch "$qa_dir/publisher/HEALTH_FAIL"
 publish unhealthy-release
 poll failure
+grep -q 'Health endpoint did not report ready within 120s' "$qa_dir/last-poll.log"
 [[ "$(readlink -f "$qa_dir/current")" == "$good_target" && "$(cat "$qa_dir/state/revision")" == "$initial" && ! -e "$qa_dir/state/pending" ]]
 [[ $(wc -l < "$qa_dir/restarts") -eq $((before+2)) ]]
-passed 'unhealthy promotion rolls back the pointer, service and revision'
+passed 'persistent unhealthy status reaches the bounded deadline and rolls back the pointer, service and revision'
 rm "$qa_dir/publisher/HEALTH_FAIL"
 printf 'updated source\n' > "$qa_dir/publisher/content.txt"
 publish healthy-release
@@ -176,9 +198,13 @@ touch "$failed_target/HEALTH_FAIL"
 printf '%s\n%s\n' "$good_target" "$good_revision" > "$qa_dir/state/pending"
 rm "$qa_dir/current"
 ln -s "$failed_target" "$qa_dir/current"
+printf '18\n' > "$qa_dir/health-not-ready"
+attempts_before=$(wc -l < "$qa_dir/health-attempts")
 poll success
+[[ $(wc -l < "$qa_dir/health-attempts") -eq $((attempts_before+19)) ]]
+rm "$qa_dir/health-not-ready"
 [[ "$(readlink -f "$qa_dir/current")" == "$good_target" && ! -e "$qa_dir/state/pending" && "$(cat "$qa_dir/state/revision")" == "$good_revision" ]]
-passed 'pending interrupted promotion recovers before checking for new commits'
+passed 'pending interrupted promotion tolerates slow rollback startup, clears recovery state and checks for new commits'
 
 launcher_output=$(cd "$good_target" && EPHE_DIR="$qa_dir/app/ephe" FONT_PATH="$qa_dir/app/assets/NotoSansDevanagari-Regular.ttf" bash "$project_dir/deploy/run-current.sh")
 [[ "$launcher_output" == "$good_target/ephe"$'\n'"$good_target/assets/NotoSansDevanagari-Regular.ttf"$'\n'"$QA_PRIVATE_SECRET"$'\n'"$HOME" ]]

@@ -321,6 +321,18 @@ configured external asset paths are preserved. The production environment file,
 Atlas and `/var/lib/mishra4you` stay external to releases. Source availability is
 the same published repository/commit used by manual deployment.
 
+Promotion and rollback each wait up to 120 seconds for HTTP success with
+`{"status":"ok"}`. This accommodates database initialization during startup;
+each individual request is limited to at most five seconds. To adjust the total
+startup budget, set `HEALTH_TIMEOUT_SECONDS=120` (an integer from 10 to 600) in
+`/etc/default/mishra4you-deploy`. The same budget applies while recovering a
+pending deployment, so a valid but slow rollback does not get restarted at each
+five-minute timer tick. A persistent failure still stops promotion and rolls back.
+
+For an existing installation, copying a reviewed `deploy/auto-deploy.sh` to
+`/usr/local/sbin/mishra4you-auto-deploy` updates this helper without reinstalling
+the service units. A normal app deployment does not update that installed file.
+
 Inspect progress and the next check:
 
 ```bash

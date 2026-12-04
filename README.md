@@ -255,6 +255,12 @@ An optional [five-minute deployment timer](DEPLOYMENT.md#automatic-deployment-ch
 can fetch `main` on an existing droplet, test/build an isolated release and switch
 the app with health-checked rollback. Install it once with
 `sudo bash deploy/install-auto-deploy.sh`; later pushes need no manual SSH update.
+Deployment and rollback allow up to 120 seconds for the health endpoint to become
+ready. Each request is bounded and a persistent unhealthy response still rolls
+back. `HEALTH_TIMEOUT_SECONDS` in `/etc/default/mishra4you-deploy` accepts 10–600
+seconds. Updating this installed helper requires copying the reviewed
+`deploy/auto-deploy.sh` to `/usr/local/sbin/mishra4you-auto-deploy`; a normal app
+release does not replace the installed deployment helper.
 
 ## Run locally
 

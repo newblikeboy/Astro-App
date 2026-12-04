@@ -14,6 +14,7 @@ BUILD_CACHE=${BUILD_CACHE:-/var/cache/mishra4you-build}
 BUILD_SCRIPT=${BUILD_SCRIPT:-/usr/local/lib/mishra4you/build-release.sh}
 BUILD_PATH=${BUILD_PATH:-/usr/local/go/bin:/usr/local/bin:/usr/bin:/bin}
 HEALTH_URL=${HEALTH_URL:-http://127.0.0.1:8080/api/health}
+HEALTH_TIMEOUT_SECONDS=${HEALTH_TIMEOUT_SECONDS:-120}
 # Administrative commands such as Ubuntu's runuser live outside the build tool PATH.
 export PATH="$BUILD_PATH:/usr/local/sbin:/usr/sbin:/sbin"
 export GIT_TERMINAL_PROMPT=0
@@ -22,6 +23,11 @@ promoted=0
 
 # log records deployment decisions in the systemd journal without displaying configuration values.
 log() { printf '[mishra4you-deploy] %s\n' "$*"; }
+
+if [[ ! "$HEALTH_TIMEOUT_SECONDS" =~ ^[1-9][0-9]{0,2}$ ]] || (( HEALTH_TIMEOUT_SECONDS < 10 || HEALTH_TIMEOUT_SECONDS > 600 )); then
+  log 'HEALTH_TIMEOUT_SECONDS must be an integer from 10 to 600.'
+  exit 1
+fi
 
 # valid_target confines all live/rollback pointers to the original checkout or a managed release directory.
 valid_target() {
@@ -38,11 +44,28 @@ switch_release() {
   link_temp=
 }
 
-# healthy requires both a successful HTTP response and the app's documented healthy status.
+# healthy waits for startup within a bounded deadline, requiring HTTP success and the documented storage-ready status.
 healthy() {
-  local body
-  body=$(curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 2 --max-time 5 "$HEALTH_URL") || return 1
-  [[ "$body" =~ \"status\"[[:space:]]*:[[:space:]]*\"ok\" ]]
+  local body remaining attempt_timeout pause
+  local deadline=$((SECONDS + HEALTH_TIMEOUT_SECONDS))
+  while (( SECONDS < deadline )); do
+    remaining=$((deadline - SECONDS))
+    if (( remaining <= 0 )); then break; fi
+    attempt_timeout=5
+    if (( remaining < attempt_timeout )); then attempt_timeout=$remaining; fi
+    if body=$(curl --fail --silent --connect-timeout 2 --max-time "$attempt_timeout" "$HEALTH_URL") &&
+       [[ "$body" =~ \"status\"[[:space:]]*:[[:space:]]*\"ok\" ]]; then
+      return 0
+    fi
+    remaining=$((deadline - SECONDS))
+    if (( remaining > 0 )); then
+      pause=2
+      if (( remaining < pause )); then pause=$remaining; fi
+      sleep "$pause"
+    fi
+  done
+  log "Health endpoint did not report ready within ${HEALTH_TIMEOUT_SECONDS}s."
+  return 1
 }
 
 # rollback_pending restores the previous pointer and revision, including recovery after an interrupted deployment.
